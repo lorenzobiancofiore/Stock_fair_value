@@ -188,6 +188,24 @@
 
   .search-box input:focus { border-color: var(--accent); }
 
+  .filter-select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    width: 100%;
+    max-width: 240px;
+  }
+
+  .filter-select:focus { border-color: var(--accent); }
+
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -339,7 +357,7 @@
       <input type="text" id="search" placeholder="Cerca per nome, ticker..." oninput="filterCards()">
     </div>
     <div class="search-box" style="min-width: 200px; max-width: 240px;">
-      <select id="date-filter" onchange="filterCards()" style="width: 100%;">
+      <select id="date-filter" class="filter-select" onchange="filterCards()">
         <option value="all">Tutti</option>
         <option value="recent">Ultimi 60 giorni</option>
         <option value="old">Più di 60 giorni fa</option>
