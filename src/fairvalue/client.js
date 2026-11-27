@@ -1,7 +1,22 @@
 import { config } from '../config.js';
+import axios from 'axios';
+import https from 'https';
 
 const BASE_URL = config.fairValue.baseUrl;
 const API_KEY = config.fairValue.apiKey;
+const REJECT_UNAUTHORIZED = config.fairValue.rejectUnauthorized;
+
+// Crea un'istanza axios con agente HTTPS personalizzato se necessario
+function createAxiosInstance() {
+  if (REJECT_UNAUTHORIZED) {
+    return axios.create(); // default behavior
+  }
+  // Disabilita verifica certificato solo per questa istanza
+  const agent = new https.Agent({ rejectUnauthorized: false });
+  return axios.create({ httpsAgent: agent });
+}
+
+const axiosInstance = createAxiosInstance();
 
 function buildUrl(endpoint, params) {
   const url = new URL(`${BASE_URL}${endpoint}`);
@@ -17,29 +32,19 @@ function buildUrl(endpoint, params) {
 }
 
 async function fetchJson(url) {
-  const response = await fetch(url, {
+  const response = await axiosInstance.get(url, {
     headers: { 'Accept': 'application/json' },
+    timeout: 30000,
   });
-  
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(`Fair Value API ${response.status}: ${text}`);
-  }
-  
-  return response.json();
+  return response.data;
 }
 
 async function fetchText(url) {
-  const response = await fetch(url, {
+  const response = await axiosInstance.get(url, {
     headers: { 'Accept': 'text/html' },
+    timeout: 30000,
   });
-  
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(`Fair Value API ${response.status}: ${text}`);
-  }
-  
-  return response.text();
+  return response.data;
 }
 
 /**

@@ -26,6 +26,9 @@ export const config = {
   fairValue: {
     baseUrl: process.env.FAIR_VALUE_API_URL || 'https://fairvalue-api.vercel.app',
     apiKey: process.env.FAIR_VALUE_API_KEY || '',
+    // Imposta FAIR_VALUE_TLS_REJECT_UNAUTHORIZED=false per disabilitare verifica certificato
+    // Utile dietro proxy aziendali con SSL inspection o certificati self-signed
+    rejectUnauthorized: process.env.FAIR_VALUE_TLS_REJECT_UNAUTHORIZED !== 'false',
   },
   
   outputDir: process.env.OUTPUT_DIR || '.',
