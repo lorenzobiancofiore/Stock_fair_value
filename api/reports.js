@@ -1,6 +1,17 @@
 import fs from 'fs/promises';
 import path from 'path';
 
+let vercelBlob = null;
+try {
+  vercelBlob = await import('@vercel/blob');
+} catch (e) {
+  // @vercel/blob non disponibile (ambiente locale)
+}
+
+function useBlob() {
+  return Boolean(vercelBlob?.put && vercelBlob?.list && process.env.BLOB_READ_WRITE_TOKEN);
+}
+
 /**
  * Normalizza gli URL dei report: qualsiasi URL Blob diretto viene convertito
  * nell'endpoint proxy /api/report (che serve inline invece di scaricare).
@@ -21,6 +32,48 @@ function normalizeUrls(report) {
     simplePath: convert(report.simplePath, 'semplice'),
     proPath: convert(report.proPath, 'pro'),
   };
+}
+
+/**
+ * Verifica se un report esiste realmente (su Blob o filesystem locale)
+ */
+async function checkReportExists(report) {
+  const folder = report.folder;
+  if (!folder) return false;
+
+  // Controlla almeno un file (simple O pro)
+  const simplePath = report.simplePath;
+  const proPath = report.proPath;
+  if (!simplePath && !proPath) return false;
+
+  if (useBlob()) {
+    // Su Vercel Blob: lista i blob con prefisso della cartella
+    try {
+      const { blobs } = await vercelBlob.list({ prefix: folder + '/' });
+      return blobs.length > 0;
+    } catch (e) {
+      console.warn(`checkReportExists blob error for ${folder}:`, e.message);
+      return false;
+    }
+  } else {
+    // Locale: controlla filesystem
+    try {
+      const baseDir = path.resolve(process.env.OUTPUT_DIR || '.');
+      if (simplePath) {
+        const simpleFull = path.join(baseDir, simplePath.replace(/^\.\//, ''));
+        await fs.access(simpleFull);
+        return true;
+      }
+      if (proPath) {
+        const proFull = path.join(baseDir, proPath.replace(/^\.\//, ''));
+        await fs.access(proFull);
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }
 }
 
 /**
@@ -79,6 +132,19 @@ export default async function handler(req, res) {
       staticReports = JSON.parse(raw);
     } catch (e) {
       console.warn('stocks.json non trovato:', e.message);
+    }
+
+    // Valida esistenza file per report statici (rimuove entry rotte come AVGO cancellato)
+    if (staticReports.length > 0) {
+      const validStatic = [];
+      for (const r of staticReports) {
+        if (await checkReportExists(r)) {
+          validStatic.push(r);
+        } else {
+          console.log(`[reports] Static report rimosso (file mancanti): ${r.ticker} (${r.folder})`);
+        }
+      }
+      staticReports = validStatic;
     }
 
     // 2. Report generati dinamicamente (manifest su Vercel Blob)
