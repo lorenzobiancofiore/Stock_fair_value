@@ -5,7 +5,7 @@ import { spawn } from 'child_process';
 import path from 'path';
 import { generateNarrativeReport } from '../llm/openrouter.js';
 import { generateAndSave } from '../generator/writer.js';
-import { addToManifest } from '../generator/manifest.js';
+import { addVersionToManifest } from '../generator/manifest.js';
 import { normalizeTicker, toYahooFinanceFormat, DEFAULT_EXCHANGE } from '../utils/ticker.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -337,16 +337,17 @@ export async function runAnalysis(ticker, exchange = DEFAULT_EXCHANGE) {
       throw e; // senza file generati non c'è report: propaga al catch esterno
     }
 
-    // Registra il report nel manifest (Blob su Vercel, disco in locale)
+    // Registra il report nel manifest (Blob su Vercel, disco in locale) - nuova versione
     try {
       const now = new Date();
       const analysisDate = now.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
-      await addToManifest({
+      await addVersionToManifest(yfTicker, {
         name: companyName,
-        ticker: yfTicker,
-        folder: normalizeTicker(yfTicker),
-        simplePath: files.simpleUrl,
-        proPath: files.proUrl,
+        folder: files.folder, // già versionato: ticker/versionId
+        simplePath: files.simplePathname,
+        proPath: files.proPathname,
+        simpleBlobUrl: files.simpleBlobUrl,
+        proBlobUrl: files.proBlobUrl,
         quarter: latestReportedQuarter || null,
         analysisDate,
       });
