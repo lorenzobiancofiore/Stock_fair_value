@@ -652,40 +652,75 @@
     status.innerHTML = `<span class="spinner"></span> Avvio analisi di <strong>${ticker}</strong> (${exchangeLabel})...`;
 
     try {
-      const res = await fetch('/api/analyze/sync', {
+      // 1. Avvia analisi asincrona
+      const startRes = await fetch('/api/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ticker, exchange }),
       });
 
-      const data = await res.json();
-
-      if (data.success) {
-        let warningsHtml = '';
-        if (data.warnings && data.warnings.length > 0) {
-          warningsHtml = `<div style="margin-top:8px;font-size:12px;color:var(--sub)">Nota: ${data.warnings.length} warning. I dettagli sono nei log.</div>`;
-        }
-
-        status.className = 'analyze-status success';
-        status.innerHTML = `
-          <strong>\u2705 Analisi completata!</strong> ${data.ticker || ''} · Tempo: ${data.elapsed}<br>
-          <div class="btn-group" style="margin-top:12px;display:flex;gap:8px">
-            <a href="${data.simplePath}" class="btn" style="background:transparent;border:1px solid var(--accent);color:var(--accent);padding:8px 16px;border-radius:6px;font-size:13px;font-weight:700;text-decoration:none">\uD83D\uDCC4 Semplice</a>
-            <a href="${data.proPath}" class="btn" style="background:transparent;border:1px solid var(--bull);color:var(--bull);padding:8px 16px;border-radius:6px;font-size:13px;font-weight:700;text-decoration:none">\uD83D\uDCCA Pro</a>
-          </div>
-          ${warningsHtml}
-        `;
-
-        // Ricarica la griglia dopo 2 secondi
-        setTimeout(() => { loadStocks(); }, 2000);
-      } else {
-        status.className = 'analyze-status error';
-        status.innerHTML = `<strong>\u274C Analisi fallita:</strong> ${data.error}.<br><span style="font-size:13px;color:var(--sub)">Verifica che il ticker sia valido e che le API siano configurate.</span>`;
+      const startData = await startRes.json();
+      if (!startRes.ok || startData.status !== 'processing') {
+        throw new Error(startData.error || 'Errore avvio analisi');
       }
+
+      // 2. Poll per completamento (max 5 min = 60 tentativi x 5s)
+      status.innerHTML = `<span class="spinner"></span> Analisi in corso per <strong>${ticker}</strong>... <span id="poll-count">0s</span>`;
+      let elapsed = 0;
+      const pollInterval = setInterval(async () => {
+        elapsed += 5;
+        document.getElementById('poll-count').textContent = `${elapsed}s`;
+        
+        try {
+          const reportsRes = await fetch('/api/reports');
+          if (!reportsRes.ok) return;
+          const reports = await reportsRes.json();
+          const report = reports.find(r => r.ticker === ticker);
+          
+          if (report && report.simplePath && report.proPath) {
+            clearInterval(pollInterval);
+            btn.disabled = false;
+            status.className = 'analyze-status success';
+            
+            // Normalizza URL per sicurezza
+            const simpleUrl = normalizeUrl(report.simplePath, ticker, 'semplice');
+            const proUrl = normalizeUrl(report.proPath, ticker, 'pro');
+            
+            let warningsHtml = '';
+            if (report.warnings && report.warnings.length > 0) {
+              warningsHtml = `<div style="margin-top:8px;font-size:12px;color:var(--sub)">Nota: ${report.warnings.length} warning.</div>`;
+            }
+            
+            status.innerHTML = `
+              <strong>\u2705 Analisi completata!</strong> ${ticker} · Tempo: ~${elapsed}s<br>
+              <div class="btn-group" style="margin-top:12px;display:flex;gap:8px">
+                <a href="${simpleUrl}" class="btn" style="background:transparent;border:1px solid var(--accent);color:var(--accent);padding:8px 16px;border-radius:6px;font-size:13px;font-weight:700;text-decoration:none">\uD83D\uDCC4 Semplice</a>
+                <a href="${proUrl}" class="btn" style="background:transparent;border:1px solid var(--bull);color:var(--bull);padding:8px 16px;border-radius:6px;font-size:13px;font-weight:700;text-decoration:none">\uD83D\uDCCA Pro</a>
+              </div>
+              ${warningsHtml}
+            `;
+            
+            // Ricarica griglia
+            setTimeout(() => { loadStocks(); }, 1000);
+          }
+        } catch (e) {
+          // Ignora errori di poll, riprova
+        }
+      }, 5000);
+
+      // Timeout dopo 5 minuti
+      setTimeout(() => {
+        clearInterval(pollInterval);
+        if (btn.disabled) { // ancora in attesa
+          btn.disabled = false;
+          status.className = 'analyze-status error';
+          status.innerHTML = `<strong>\u274C Timeout:</strong> L'analisi sta richiedendo più tempo del previsto. Controlla la griglia tra poco, potrebbe completarsi in background.`;
+        }
+      }, 300000);
+
     } catch (err) {
       status.className = 'analyze-status error';
-      status.innerHTML = `<strong>\u274C Errore di rete:</strong> Impossibile contattare il server. Assicurati che il backend sia in esecuzione.`;
-    } finally {
+      status.innerHTML = `<strong>\u274C Errore:</strong> ${err.message}.<br><span style="font-size:13px;color:var(--sub)">Verifica che il ticker sia valido.</span>`;
       btn.disabled = false;
     }
   }
