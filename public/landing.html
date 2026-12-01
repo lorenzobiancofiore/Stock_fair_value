@@ -503,7 +503,7 @@
       const quarterHtml = item.quarter ? `<span class="meta-item"><span class="meta-label">📊 Quarter:</span><span class="meta-value">${item.quarter}</span></span>` : '';
       const dateHtml = item.analysisDate ? `<span class="meta-item"><span class="meta-label">📅 Ultima analisi:</span><span class="meta-value">${item.analysisDate}</span></span>` : '';
 
-      // Version selector HTML
+      // Version selector HTML - only show dropdown when multiple versions exist
       let versionSelectorHtml = '';
       if (item.versions && item.versions.length > 1) {
         const options = item.versions.map(v => 
@@ -513,17 +513,10 @@
           <div class="version-selector">
             <label>Versione:</label>
             <select onchange="switchVersion(this, '${item.ticker}')">${options}</select>
-            <span class="version-badge ${item.versionId && item.versions[0]?.isLatest ? 'latest' : 'old'}">${item.displayName || item.versionId}</span>
-          </div>
-        `;
-      } else if (item.versionId) {
-        // Single version - show badge only
-        versionSelectorHtml = `
-          <div class="version-selector" style="justify-content: flex-end;">
-            <span class="version-badge ${item.versions?.[0]?.isLatest ? 'latest' : 'old'}">${item.displayName || item.versionId}</span>
           </div>
         `;
       }
+      // Per versioni singole: niente badge, la data vera è già in "📅 Ultima analisi:"
 
       card.innerHTML = `
         <div class="card-header">
