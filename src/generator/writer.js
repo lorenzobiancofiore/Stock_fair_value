@@ -3,6 +3,7 @@ import path from 'path';
 import Handlebars from 'handlebars';
 import { normalizeTicker } from '../utils/ticker.js';
 import { buildExecData } from './exec.js';
+import { addVersionToManifest, generateVersionId, getGeneratedManifest } from './manifest.js';
 
 let vercelBlob = null;
 try {
@@ -194,22 +195,24 @@ function prepareProData(ticker, companyName, narrative, fvHtmlPro, accent, fv, l
 
 /**
  * Salva i report: su Vercel Blob se disponibile, altrimenti su filesystem locale
+ * Usa percorsi versionati: {ticker}/v{versionId}/{ticker}-semplice.html
  */
-async function saveReports(ticker, simpleHtml, proHtml) {
+async function saveReports(ticker, simpleHtml, proHtml, versionId) {
   const tickerLower = ticker.toLowerCase().replace(/\./g, '-');
-  const simplePath = `${tickerLower}/${tickerLower}-semplice.html`;
-  const proPath = `${tickerLower}/${tickerLower}-pro.html`;
+  const versionPrefix = `${tickerLower}/${versionId}`;
+  const simplePath = `${versionPrefix}/${tickerLower}-semplice.html`;
+  const proPath = `${versionPrefix}/${tickerLower}-pro.html`;
 
   // Vercel Blob (produzione)
   if (isBlobEnabled()) {
     const [simpleResult, proResult] = await Promise.all([
-      vercelBlob.put(simplePath, simpleHtml, { access: 'public', contentType: 'text/html; charset=utf-8', allowOverwrite: true }),
-      vercelBlob.put(proPath, proHtml, { access: 'public', contentType: 'text/html; charset=utf-8', allowOverwrite: true })
+      vercelBlob.put(simplePath, simpleHtml, { access: 'public', contentType: 'text/html; charset=utf-8', allowOverwrite: false }),
+      vercelBlob.put(proPath, proHtml, { access: 'public', contentType: 'text/html; charset=utf-8', allowOverwrite: false })
     ]);
     return {
       // URL pubblici serviti inline tramite proxy /api/report
-      simpleUrl: `/api/report?ticker=${ticker.toUpperCase()}&mode=semplice`,
-      proUrl: `/api/report?ticker=${ticker.toUpperCase()}&mode=pro`,
+      simpleUrl: `/api/report?ticker=${ticker.toUpperCase()}&mode=semplice&version=${versionId}`,
+      proUrl: `/api/report?ticker=${ticker.toUpperCase()}&mode=pro&version=${versionId}`,
       simpleBlobUrl: simpleResult.url,
       proBlobUrl: proResult.url,
       simplePathname: simplePath,
@@ -218,7 +221,7 @@ async function saveReports(ticker, simpleHtml, proHtml) {
   }
 
   // Filesystem locale (sviluppo)
-  const outputDir = path.resolve(process.env.OUTPUT_DIR || '.', tickerLower);
+  const outputDir = path.resolve(process.env.OUTPUT_DIR || '.', versionPrefix);
   await fs.mkdir(outputDir, { recursive: true });
   const simpleLocal = path.join(outputDir, `${tickerLower}-semplice.html`);
   const proLocal = path.join(outputDir, `${tickerLower}-pro.html`);
@@ -227,8 +230,8 @@ async function saveReports(ticker, simpleHtml, proHtml) {
   console.log(`✅ Written locally: ${simpleLocal}`);
   console.log(`✅ Written locally: ${proLocal}`);
   return {
-    simpleUrl: `/${tickerLower}/${tickerLower}-semplice.html`,
-    proUrl: `/${tickerLower}/${tickerLower}-pro.html`,
+    simpleUrl: `/${versionPrefix}/${tickerLower}-semplice.html`,
+    proUrl: `/${versionPrefix}/${tickerLower}-pro.html`,
     simplePathname: simpleLocal,
     proPathname: proLocal
   };
@@ -237,6 +240,12 @@ async function saveReports(ticker, simpleHtml, proHtml) {
 export async function generateAndSave(ticker, companyName, narrative, fvHtmlSimple, fvHtmlPro, accent, fv, latestReportedQuarter) {
   const tickerLower = normalizeTicker(ticker);
   const cleanName = sanitizeName(companyName, fv);
+  
+  // Genera versionId prima di salvare (serve per il path)
+  // Per generare il versionId corretto, leggiamo il manifest corrente
+  const manifest = await getGeneratedManifest();
+  const existingVersions = manifest[ticker.toUpperCase()]?.versions || [];
+  const versionId = generateVersionId(existingVersions);
   
   const simpleSrc = await fs.readFile(new URL('../templates/simple.hbs', import.meta.url), 'utf-8');
   const proSrc = await fs.readFile(new URL('../templates/pro.hbs', import.meta.url), 'utf-8');
@@ -251,11 +260,26 @@ export async function generateAndSave(ticker, companyName, narrative, fvHtmlSimp
   const simpleHtml = simpleTmpl(simpleData);
   const proHtml = proTmpl(proData);
   
-  // Salva (Blob su Vercel, disco in locale)
-  const blobResult = await saveReports(ticker, simpleHtml, proHtml);
-
+  // Salva (Blob su Vercel, disco in locale) con versione
+  const blobResult = await saveReports(ticker, simpleHtml, proHtml, versionId);
+  
   console.log(`✅ Report salvati: ${blobResult.simpleUrl}`);
   console.log(`✅ Report salvati: ${blobResult.proUrl}`);
+  
+  // Aggiorna manifest con la nuova versione
+  const analysisDate = new Date().toLocaleDateString('it-IT', { year: 'numeric', month: 'long', day: 'numeric' });
+  const quarter = latestReportedQuarter || simpleData.quarter; // usa il quarter calcolato
+  
+  await addVersionToManifest(ticker, {
+    simplePath: blobResult.simplePathname,
+    proPath: blobResult.proPathname,
+    simpleBlobUrl: blobResult.simpleBlobUrl,
+    proBlobUrl: blobResult.proBlobUrl,
+    folder: `${tickerLower}/${versionId}`,
+    analysisDate,
+    quarter,
+    name: cleanName
+  });
   
   return {
     simpleUrl: blobResult.simpleUrl,
@@ -263,6 +287,8 @@ export async function generateAndSave(ticker, companyName, narrative, fvHtmlSimp
     simpleBlobUrl: blobResult.simpleBlobUrl || blobResult.simpleUrl,
     proBlobUrl: blobResult.proBlobUrl || blobResult.proUrl,
     simplePathname: blobResult.simplePathname,
-    proPathname: blobResult.proPathname
+    proPathname: blobResult.proPathname,
+    versionId,
+    folder: `${tickerLower}/${versionId}`
   };
 }

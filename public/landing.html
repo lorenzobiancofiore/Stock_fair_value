@@ -308,6 +308,78 @@
     .analyze-form select { width: 100%; max-width: none; }
     .btn-analyze { width: 100%; }
   }
+
+  /* Version selector */
+  .version-selector {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+  }
+
+  .version-selector label {
+    color: var(--sub);
+    font-weight: 600;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .version-selector select {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-family: inherit;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+
+  .version-selector select:focus { border-color: var(--accent); }
+
+  .version-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+  }
+
+  .version-badge.latest {
+    background: rgba(0, 200, 150, 0.15);
+    color: var(--bull);
+    border: 1px solid rgba(0, 200, 150, 0.3);
+  }
+
+  .version-badge.old {
+    background: rgba(156, 163, 175, 0.15);
+    color: var(--sub);
+    border: 1px solid rgba(156, 163, 175, 0.3);
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 12px;
+    gap: 12px;
+  }
+
+  .card-header-left {
+    flex: 1;
+    min-width: 0;
+  }
 </style>
 </head>
 <body>
@@ -411,11 +483,15 @@
       return;
     }
 
-        list.forEach(item => {
+    list.forEach(item => {
       const card = document.createElement('div');
       card.className = 'card';
       card.setAttribute('data-search', `${item.name.toLowerCase()} ${item.ticker.toLowerCase()} ${item.folder ? item.folder.toLowerCase() : ''}`);
       card.setAttribute('data-date-iso', item.analysisDateISO || '');
+      // Store versions data for dynamic updates
+      card.dataset.versions = JSON.stringify(item.versions || []);
+      card.dataset.currentVersion = item.versionId || '';
+      card.dataset.ticker = item.ticker;
 
       // Normalizza URL (Blob → proxy inline)
       item = { ...item,
@@ -427,12 +503,37 @@
       const quarterHtml = item.quarter ? `<span class="meta-item"><span class="meta-label">📊 Quarter:</span><span class="meta-value">${item.quarter}</span></span>` : '';
       const dateHtml = item.analysisDate ? `<span class="meta-item"><span class="meta-label">📅 Ultima analisi:</span><span class="meta-value">${item.analysisDate}</span></span>` : '';
 
+      // Version selector HTML
+      let versionSelectorHtml = '';
+      if (item.versions && item.versions.length > 1) {
+        const options = item.versions.map(v => 
+          `<option value="${v.versionId}" ${v.isLatest ? 'selected' : ''}>${v.displayName}${v.isLatest ? ' (Latest)' : ''}</option>`
+        ).join('');
+        versionSelectorHtml = `
+          <div class="version-selector">
+            <label>Versione:</label>
+            <select onchange="switchVersion(this, '${item.ticker}')">${options}</select>
+            <span class="version-badge ${item.versionId && item.versions[0]?.isLatest ? 'latest' : 'old'}">${item.displayName || item.versionId}</span>
+          </div>
+        `;
+      } else if (item.versionId) {
+        // Single version - show badge only
+        versionSelectorHtml = `
+          <div class="version-selector" style="justify-content: flex-end;">
+            <span class="version-badge ${item.versions?.[0]?.isLatest ? 'latest' : 'old'}">${item.displayName || item.versionId}</span>
+          </div>
+        `;
+      }
+
       card.innerHTML = `
-        <div class="card-top">
-          <span class="company-badge">${item.ticker}</span>
-          <div class="company-name">${item.name}</div>
+        <div class="card-header">
+          <div class="card-header-left">
+            <span class="company-badge">${item.ticker}</span>
+            <div class="company-name">${item.name}</div>
+          </div>
         </div>
-        <div class="links-group">
+        ${versionSelectorHtml}
+        <div class="links-group" id="links-${item.ticker}">
           ${item.simplePath
             ? `<a href="${item.simplePath}" class="btn btn-simple">\uD83D\uDCC4 Semplice</a>`
             : `<span class="btn btn-simple btn-disabled">\uD83D\uDCC4 N/D</span>`}
@@ -444,7 +545,8 @@
         ${quarterHtml || dateHtml ? `<div class="card-meta">${quarterHtml}${dateHtml}</div>` : ''}
       `;
       grid.appendChild(card);
-    });  }
+    });  
+  }
 
   function renderFallback() {
     const fallbackList = [
@@ -462,6 +564,47 @@
     ];
     renderGrid(fallbackList);
     document.getElementById('status').textContent = `\u25CF ${fallbackList.length} analisi disponibili (Fallback)`;
+  }
+
+  // Switch version for a ticker
+  function switchVersion(selectEl, ticker) {
+    const versionId = selectEl.value;
+    const card = selectEl.closest('.card');
+    const versions = JSON.parse(card.dataset.versions || '[]');
+    const selectedVersion = versions.find(v => v.versionId === versionId);
+    
+    if (!selectedVersion) return;
+
+    // Update badge
+    const badge = card.querySelector('.version-badge');
+    if (badge) {
+      badge.textContent = selectedVersion.displayName;
+      badge.className = 'version-badge ' + (selectedVersion.isLatest ? 'latest' : 'old');
+    }
+
+    // Update links
+    const linksGroup = card.querySelector('.links-group');
+    const simplePath = normalizeUrl(selectedVersion.simplePath, ticker, 'semplice');
+    const proPath = normalizeUrl(selectedVersion.proPath, ticker, 'pro');
+    
+    linksGroup.innerHTML = `
+      ${simplePath
+        ? `<a href="${simplePath}" class="btn btn-simple">\uD83D\uDCC4 Semplice</a>`
+        : `<span class="btn btn-simple btn-disabled">\uD83D\uDCC4 N/D</span>`}
+      ${proPath
+        ? `<a href="${proPath}" class="btn btn-pro">\uD83D\uDCCA Pro</a>`
+        : `<span class="btn btn-pro btn-disabled">\uD83D\uDCCA N/D</span>`}
+    `;
+
+    // Update meta info if available
+    const metaDiv = card.querySelector('.card-meta');
+    if (metaDiv && (selectedVersion.quarter || selectedVersion.analysisDate)) {
+      const quarterHtml = selectedVersion.quarter ? `<span class="meta-item"><span class="meta-label">📊 Quarter:</span><span class="meta-value">${selectedVersion.quarter}</span></span>` : '';
+      const dateHtml = selectedVersion.analysisDate ? `<span class="meta-item"><span class="meta-label">📅 Ultima analisi:</span><span class="meta-value">${selectedVersion.analysisDate}</span></span>` : '';
+      metaDiv.innerHTML = quarterHtml + dateHtml;
+    } else if (metaDiv) {
+      metaDiv.innerHTML = '';
+    }
   }
 
   function filterCards() {

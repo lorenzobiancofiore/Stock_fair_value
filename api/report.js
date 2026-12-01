@@ -1,13 +1,16 @@
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
 
-  const { ticker, mode } = req.query;
+  const { ticker, mode, version } = req.query;
   if (!ticker || !mode || !['semplice', 'pro'].includes(mode)) {
     return res.status(400).send('Parametri mancanti: ?ticker=XXX&mode=semplice|pro');
   }
 
   const tickerLower = String(ticker).toLowerCase().replace(/\./g, '-');
-  const blobPath = `${tickerLower}/${tickerLower}-${mode}.html`;
+  // Se c'è una versione, usa il path versionato, altrimenti usa il path legacy
+  const blobPath = version 
+    ? `${tickerLower}/${version}/${tickerLower}-${mode}.html`
+    : `${tickerLower}/${tickerLower}-${mode}.html`;
 
   try {
     const { list } = await import('@vercel/blob');

@@ -16,14 +16,15 @@ function useBlob() {
  * Normalizza gli URL dei report: qualsiasi URL Blob diretto viene convertito
  * nell'endpoint proxy /api/report (che serve inline invece di scaricare).
  */
-function normalizeUrls(report) {
+function normalizeUrls(report, versionId = null) {
   const ticker = (report.ticker || '').toUpperCase();
   const convert = (p, mode) => {
     if (!p) return p;
     const s = String(p);
     // URL Blob diretto → proxy inline
     if (s.includes('blob.vercel-storage.com')) {
-      return `/api/report?ticker=${ticker}&mode=${mode}`;
+      const versionParam = versionId ? `&version=${versionId}` : '';
+      return `/api/report?ticker=${ticker}&mode=${mode}${versionParam}`;
     }
     return p;
   };
@@ -119,6 +120,43 @@ function parseItalianDate(dateStr) {
   return d.toISOString().split('T')[0]; // YYYY-MM-DD
 }
 
+/**
+ * Converte il nuovo formato manifest (con versioni) in entry compatibili per il merge
+ * Restituisce un array di report con la versione latest come default
+ */
+function flattenManifestWithVersions(manifest) {
+  const flat = [];
+  for (const [ticker, data] of Object.entries(manifest)) {
+    if (data.versions && data.versions.length > 0) {
+      const latest = data.versions[0];
+      flat.push({
+        ticker,
+        name: latest.name,
+        folder: latest.folder,
+        simplePath: latest.simplePath,
+        proPath: latest.proPath,
+        simpleBlobUrl: latest.simpleBlobUrl,
+        proBlobUrl: latest.proBlobUrl,
+        analysisDate: latest.analysisDate,
+        quarter: latest.quarter,
+        versionId: latest.versionId,
+        displayName: latest.displayName,
+        isLatest: latest.isLatest,
+        versions: data.versions.map(v => ({
+          versionId: v.versionId,
+          displayName: v.displayName,
+          analysisDate: v.analysisDate,
+          quarter: v.quarter,
+          simplePath: v.simplePath,
+          proPath: v.proPath,
+          isLatest: v.isLatest
+        }))
+      });
+    }
+  }
+  return flat;
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Cache-Control', 'no-store');
@@ -147,14 +185,17 @@ export default async function handler(req, res) {
       staticReports = validStatic;
     }
 
-    // 2. Report generati dinamicamente (manifest su Vercel Blob)
-    let generatedReports = [];
+    // 2. Report generati dinamicamente (manifest su Vercel Blob con versioni)
+    let generatedManifest = {};
     try {
       const { getGeneratedManifest } = await import('../src/generator/manifest.js');
-      generatedReports = await getGeneratedManifest();
+      generatedManifest = await getGeneratedManifest();
     } catch (e) {
       console.warn('manifest non disponibile:', e.message);
     }
+    
+    // Converte manifest con versioni in entry piatti per compatibilità
+    const generatedReports = flattenManifestWithVersions(generatedManifest);
 
     // 3. Merge (i generati hanno priorità sul medesimo ticker)
     const byTicker = new Map();
@@ -164,12 +205,18 @@ export default async function handler(req, res) {
       byTicker.set(key, { ...byTicker.get(key), ...r });
     }
 
-    // 4. Normalizza URL (Blob → proxy inline) e aggiungi analysisDateISO
+    // 4. Normalizza URL (Blob → proxy inline) e aggiungi analysisDateISO + versions
     const merged = Array.from(byTicker.values())
       .map(r => {
-        const normalized = normalizeUrls(r);
+        const normalized = normalizeUrls(r, r.versionId);
         const iso = parseItalianDate(r.analysisDate);
-        return { ...normalized, analysisDateISO: iso };
+        return { 
+          ...normalized, 
+          analysisDateISO: iso,
+          versions: r.versions || [],
+          versionId: r.versionId,
+          displayName: r.displayName
+        };
       })
       .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it'));
 
