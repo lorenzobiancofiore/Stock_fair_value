@@ -180,11 +180,14 @@ export async function runAnalysis(ticker, exchange = DEFAULT_EXCHANGE) {
   // Converte nel formato Yahoo Finance riconosciuto da fairvalue-api
   const yfTicker = toYahooFinanceFormat(ticker, exchange);
 
+  // Helper: tempo trascorso (per capire dall'output dove si perde tempo)
+  const T = () => `+${((Date.now() - startTime) / 1000).toFixed(1)}s`;
+
   console.log(`\n🚀 Starting analysis for ${ticker} (${exchange}) → Yahoo: ${yfTicker}...`);
   
   try {
     // FASE 0: Risolvi nome azienda (alias rapido)
-    console.log(`📌 Fase 0: Risoluzione nome azienda...`);
+    console.log(`📌 [${T()}] Fase 0: Risoluzione nome azienda...`);
     let companyName = yfTicker;
     try { 
       companyName = await resolveCompany(yfTicker);
@@ -193,7 +196,7 @@ export async function runAnalysis(ticker, exchange = DEFAULT_EXCHANGE) {
     console.log(`   → (pre-FV) Company: ${companyName?.substring(0, 60)}`);
 
     // FASE 1: Documenti finanziari di base
-    console.log(`📌 Fase 1: Raccolta documenti finanziari...`);
+    console.log(`📌 [${T()}] Fase 1: Raccolta documenti finanziari...`);
     try {
       const financialDocs = await searchFinancialDocs(yfTicker, companyName);
       report.financialDocs = financialDocs;
@@ -204,7 +207,7 @@ export async function runAnalysis(ticker, exchange = DEFAULT_EXCHANGE) {
     }
 
     // FASE 1B: Validazione freschezza + ricerca ultimo quarter pubblicato
-    console.log(`📌 Fase 1B: Validazione freschezza dati...`);
+    console.log(`📌 [${T()}] Fase 1B: Validazione freschezza dati...`);
     let latestReportedQuarter = null;
     try {
       const freshness = await validateFreshness(yfTicker, companyName);
@@ -245,7 +248,7 @@ export async function runAnalysis(ticker, exchange = DEFAULT_EXCHANGE) {
     }
 
     // FASE 2: Notizie narrative
-    console.log(`📌 Fase 2: Raccolta notizie narrative...`);
+    console.log(`📌 [${T()}] Fase 2: Raccolta notizie narrative...`);
     try {
       const newsResults = await searchNews(yfTicker, companyName);
       report.newsResults = newsResults;
@@ -265,7 +268,7 @@ export async function runAnalysis(ticker, exchange = DEFAULT_EXCHANGE) {
     }
 
     // FASE 2C: Fair Value API
-    console.log(`📌 Fase 2C: Chiamata Fair Value API...`);
+    console.log(`📌 [${T()}] Fase 2C: Chiamata Fair Value API...`);
     let fairValue = null;
     let fairValueHtmlSimple = '';
     let fairValueHtmlPro = '';
@@ -301,7 +304,7 @@ export async function runAnalysis(ticker, exchange = DEFAULT_EXCHANGE) {
     }
 
     // FASE 3-4: LLM genera report narrativo
-    console.log(`📌 Fase 3-4: Generazione report narrativo con LLM...`);
+    console.log(`📌 [${T()}] Fase 3-4: Generazione report narrativo con LLM...`);
     let narrative = null;
     try {
       narrative = await generateNarrativeReport({
@@ -321,7 +324,7 @@ export async function runAnalysis(ticker, exchange = DEFAULT_EXCHANGE) {
     }
 
     // FASE 5: Genera e salva due file HTML
-    console.log(`📌 Fase 5: Generazione file HTML...`);
+    console.log(`📌 [${T()}] Fase 5: Generazione file HTML...`);
     let files;
     try {
       files = await generateAndSave(

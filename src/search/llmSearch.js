@@ -3,6 +3,9 @@ import { config } from '../config.js';
 const BASE_URL = config.openRouter.baseUrl;
 const API_KEY = config.openRouter.apiKey;
 
+// Timeout per ogni ricerca LLM (evita hang fino al kill della funzione Vercel)
+const SEARCH_TIMEOUT_MS = parseInt(process.env.LLM_SEARCH_TIMEOUT_MS || '45000', 10);
+
 /**
  * Cerca sul web via LLM con il server tool di OpenRouter (openrouter:web_search)
  * Model-agnostic: usa Google Gemini 2.5 Flash + fallback gratuiti
@@ -21,6 +24,7 @@ async function fetchLLM(query) {
     try {
       const response = await fetch(`${BASE_URL}/chat/completions`, {
         method: 'POST',
+        signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
         headers: {
           'Authorization': `Bearer ${API_KEY}`,
           'Content-Type': 'application/json',
