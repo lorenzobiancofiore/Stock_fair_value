@@ -465,11 +465,24 @@
   }
 
   // Normalizza URL Blob → proxy inline (safety net lato client)
+  // Preserva il parametro version se presente nell'URL originale
   function normalizeUrl(p, ticker, mode) {
     if (!p) return p;
     const s = String(p);
+    
+    // Estrae version dall'URL originale se presente
+    const versionMatch = s.match(/[?&]version=([^&]+)/);
+    const versionParam = versionMatch ? `&version=${versionMatch[1]}` : '';
+    
     if (s.includes('blob.vercel-storage.com')) {
-      return `/api/report?ticker=${(ticker || '').toUpperCase()}&mode=${mode}`;
+      return `/api/report?ticker=${(ticker || '').toUpperCase()}&mode=${mode}${versionParam}`;
+    }
+    // Anche per URL già proxy, preserva il version se presente
+    if (s.includes('/api/report') && versionParam) {
+      // Rimuovi eventuali version duplicati e aggiungi quello corretto
+      const base = s.replace(/[?&]version=[^&]*/, '');
+      const sep = base.includes('?') ? '&' : '?';
+      return `${base}${sep}${versionParam.slice(1)}`; // slice rimuove il & iniziale
     }
     return p;
   }
