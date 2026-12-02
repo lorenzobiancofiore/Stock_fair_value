@@ -8,9 +8,20 @@ const WRITER_MODEL = config.openRouter.writerModel;
 const FALLBACK_MODELS = config.openRouter.fallbackModels;
 const MAX_RETRIES = 2;
 
+// Timeout per singola richiesta LLM (evita che un modello lento blocchi la funzione fino al kill di Vercel)
+const LLM_TIMEOUT_MS = parseInt(process.env.OPENROUTER_TIMEOUT_MS || '150000', 10);
+
 // Modelli "reasoning" (consumano token extra) a cui conviene abbassare l'effort
 function isReasoningModel(m) {
   return /deepseek|nemotron|r1|reason/i.test(m);
+}
+
+/**
+ * fetch con timeout esplicito: se il modello è troppo lento, lancia un errore
+ * così si passa al modello successivo invece di far pendere tutto fino al 504.
+ */
+async function fetchWithTimeout(url, options = {}, timeoutMs = LLM_TIMEOUT_MS) {
+  return fetch(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
 }
 
 async function chat(messages, options = {}) {
@@ -30,7 +41,9 @@ async function chat(messages, options = {}) {
         // Riduci il reasoning solo per modelli che lo supportano (DeepSeek, Nemotron, R1)
         if (isReasoningModel(m)) body.reasoning = { effort: 'low' };
 
-        const response = await fetch(`${BASE_URL}/chat/completions`, {
+        const t0 = Date.now();
+        console.log(`➡️  LLM ${m} (max_tokens=${maxTokens}, timeout=${(LLM_TIMEOUT_MS/1000).toFixed(0)}s)...`);
+        const response = await fetchWithTimeout(`${BASE_URL}/chat/completions`, {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${API_KEY}`,
@@ -40,6 +53,7 @@ async function chat(messages, options = {}) {
           },
           body: JSON.stringify(body),
         });
+        console.log(`⬅️  LLM ${m}: HTTP ${response.status} in ${((Date.now()-t0)/1000).toFixed(1)}s`);
 
         if (!response.ok) {
           const text = (await response.text()).substring(0, 200);
@@ -68,7 +82,7 @@ async function chat(messages, options = {}) {
             { role: 'assistant', content: content },
             { role: 'user', content: 'Output troncato. Continua e completa il JSON in modo valido, sii più conciso.' }
           ];
-          const retryResponse = await fetch(`${BASE_URL}/chat/completions`, {
+          const retryResponse = await fetchWithTimeout(`${BASE_URL}/chat/completions`, {
             method: 'POST',
             headers: {
               'Authorization': `Bearer ${API_KEY}`,
