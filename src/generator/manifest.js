@@ -73,9 +73,13 @@ export async function getGeneratedManifest() {
       const { blobs: manifestBlobs } = await vercelBlob.list({ prefix: MANIFEST_BLOB });
       const found = manifestBlobs.find(b => b.pathname === MANIFEST_BLOB);
       if (found) {
-        const res = await fetch(found.url);
+        // cache-buster + no-store: evita di leggere una versione stale dal CDN
+        const sep = found.url.includes('?') ? '&' : '?';
+        const res = await fetch(`${found.url}${sep}ts=${Date.now()}`, { cache: 'no-store' });
         if (res.ok) {
           rawManifest = await res.json();
+        } else {
+          console.warn('manifest fetch non ok:', res.status);
         }
       }
     } catch (e) {

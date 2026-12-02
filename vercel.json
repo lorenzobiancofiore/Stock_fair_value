@@ -1,7 +1,11 @@
 {
+  "functions": {
+    "api/analyze-sync.js": { "maxDuration": 300 }
+  },
   "rewrites": [
     {"source": "/api/test", "destination": "/api/test"},
     {"source": "/api/health", "destination": "/api/health"},
+    {"source": "/api/debug", "destination": "/api/debug"},
     {"source": "/api/reports", "destination": "/api/reports"},
     {"source": "/api/report", "destination": "/api/report"},
     {"source": "/api/analyze", "destination": "/api/analyze"},

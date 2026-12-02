@@ -442,6 +442,7 @@
 </div>
 
 <script>
+  console.log('[landing] build=versioning-fix useSync=true');
   async function loadStocks() {
     try {
       let stocks;
@@ -662,78 +663,57 @@
 
     btn.disabled = true;
     status.className = 'analyze-status loading';
-    status.innerHTML = `<span class="spinner"></span> Avvio analisi di <strong>${ticker}</strong> (${exchangeLabel})...`;
+    status.innerHTML = `<span class="spinner"></span> Analisi di <strong>${ticker}</strong> (${exchangeLabel}) in corso...<br><span style="font-size:12px;color:var(--sub)">Può richiedere 1-2 minuti. Non chiudere la pagina.</span>`;
 
     try {
-      // 1. Avvia analisi asincrona
-      const startRes = await fetch('/api/analyze', {
+      // Endpoint REALE che esegue il workflow (NON /api/analyze che è uno stub)
+      const res = await fetch('/api/analyze/sync', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ticker, exchange }),
       });
 
-      const startData = await startRes.json();
-      if (!startRes.ok || startData.status !== 'processing') {
-        throw new Error(startData.error || 'Errore avvio analisi');
+      const ct = res.headers.get('content-type') || '';
+      if (!ct.includes('application/json')) {
+        const raw = await res.text().catch(() => '');
+        const msg = res.status === 504
+          ? 'L\'analisi ha superato il tempo massimo del server.'
+          : `Errore server (${res.status}). ${raw.slice(0, 120)}`;
+        throw new Error(msg);
       }
 
-      // 2. Poll per completamento (max 5 min = 60 tentativi x 5s)
-      status.innerHTML = `<span class="spinner"></span> Analisi in corso per <strong>${ticker}</strong>... <span id="poll-count">0s</span>`;
-      let elapsed = 0;
-      const pollInterval = setInterval(async () => {
-        elapsed += 5;
-        document.getElementById('poll-count').textContent = `${elapsed}s`;
-        
-        try {
-          const reportsRes = await fetch('/api/reports');
-          if (!reportsRes.ok) return;
-          const reports = await reportsRes.json();
-          const report = reports.find(r => r.ticker === ticker);
-          
-          if (report && report.simplePath && report.proPath) {
-            clearInterval(pollInterval);
-            btn.disabled = false;
-            status.className = 'analyze-status success';
-            
-            // Normalizza URL per sicurezza
-            const simpleUrl = normalizeUrl(report.simplePath, ticker, 'semplice');
-            const proUrl = normalizeUrl(report.proPath, ticker, 'pro');
-            
-            let warningsHtml = '';
-            if (report.warnings && report.warnings.length > 0) {
-              warningsHtml = `<div style="margin-top:8px;font-size:12px;color:var(--sub)">Nota: ${report.warnings.length} warning.</div>`;
-            }
-            
-            status.innerHTML = `
-              <strong>\u2705 Analisi completata!</strong> ${ticker} · Tempo: ~${elapsed}s<br>
-              <div class="btn-group" style="margin-top:12px;display:flex;gap:8px">
-                <a href="${simpleUrl}" class="btn" style="background:transparent;border:1px solid var(--accent);color:var(--accent);padding:8px 16px;border-radius:6px;font-size:13px;font-weight:700;text-decoration:none">\uD83D\uDCC4 Semplice</a>
-                <a href="${proUrl}" class="btn" style="background:transparent;border:1px solid var(--bull);color:var(--bull);padding:8px 16px;border-radius:6px;font-size:13px;font-weight:700;text-decoration:none">\uD83D\uDCCA Pro</a>
-              </div>
-              ${warningsHtml}
-            `;
-            
-            // Ricarica griglia
-            setTimeout(() => { loadStocks(); }, 1000);
-          }
-        } catch (e) {
-          // Ignora errori di poll, riprova
-        }
-      }, 5000);
+      const data = await res.json();
 
-      // Timeout dopo 5 minuti
-      setTimeout(() => {
-        clearInterval(pollInterval);
-        if (btn.disabled) { // ancora in attesa
-          btn.disabled = false;
-          status.className = 'analyze-status error';
-          status.innerHTML = `<strong>\u274C Timeout:</strong> L'analisi sta richiedendo più tempo del previsto. Controlla la griglia tra poco, potrebbe completarsi in background.`;
-        }
-      }, 300000);
+      if (data.success) {
+        const reportTicker = data.ticker || ticker;
+        const simpleUrl = normalizeUrl(data.simplePath, reportTicker, 'semplice');
+        const proUrl = normalizeUrl(data.proPath, reportTicker, 'pro');
 
+        let warningsHtml = '';
+        if (data.warnings && data.warnings.length > 0) {
+          warningsHtml = `<div style="margin-top:8px;font-size:12px;color:var(--sub)">Nota: ${data.warnings.length} warning nei log.</div>`;
+        }
+
+        status.className = 'analyze-status success';
+        status.innerHTML = `
+          <strong>\u2705 Analisi completata!</strong> ${reportTicker}${data.elapsed ? ' \u00B7 Tempo: ' + data.elapsed : ''}<br>
+          <div class="btn-group" style="margin-top:12px;display:flex;gap:8px">
+            <a href="${simpleUrl}" class="btn" style="background:transparent;border:1px solid var(--accent);color:var(--accent);padding:8px 16px;border-radius:6px;font-size:13px;font-weight:700;text-decoration:none">\uD83D\uDCC4 Semplice</a>
+            <a href="${proUrl}" class="btn" style="background:transparent;border:1px solid var(--bull);color:var(--bull);padding:8px 16px;border-radius:6px;font-size:13px;font-weight:700;text-decoration:none">\uD83D\uDCCA Pro</a>
+          </div>
+          ${warningsHtml}
+        `;
+
+        // Ricarica la griglia per mostrare la nuova versione
+        setTimeout(() => { loadStocks(); }, 1500);
+      } else {
+        status.className = 'analyze-status error';
+        status.innerHTML = `<strong>\u274C Analisi fallita:</strong> ${data.error || 'errore sconosciuto'}.<br><span style="font-size:13px;color:var(--sub)">Verifica che il ticker e la borsa siano corretti.</span>`;
+      }
     } catch (err) {
       status.className = 'analyze-status error';
-      status.innerHTML = `<strong>\u274C Errore:</strong> ${err.message}.<br><span style="font-size:13px;color:var(--sub)">Verifica che il ticker sia valido.</span>`;
+      status.innerHTML = `<strong>\u274C Errore:</strong> ${err.message}`;
+    } finally {
       btn.disabled = false;
     }
   }
