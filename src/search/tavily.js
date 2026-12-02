@@ -51,15 +51,12 @@ async function search(query, options = {}) {
   // Tentativo 1: Tavily
   if (config.tavily.apiKey) {
     try {
-      const t0 = Date.now();
       const response = await withTimeout(
         client.search(query, { maxResults, searchDepth, includeAnswer }),
         TAVILY_TIMEOUT_MS,
         'Tavily'
       );
-      const n = response?.results?.length || 0;
-      console.log(`🔎 Tavily "${query.substring(0, 45)}..." → ${n} risultati in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
-      if (n > 0) return response;
+      if (response?.results?.length > 0) return response;
     } catch (tavilyError) {
       console.warn(`⚠️  Tavily fallito per "${query.substring(0, 60)}...": ${tavilyError.message}`);
     }

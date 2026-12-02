@@ -41,8 +41,6 @@ async function chat(messages, options = {}) {
         // Riduci il reasoning solo per modelli che lo supportano (DeepSeek, Nemotron, R1)
         if (isReasoningModel(m)) body.reasoning = { effort: 'low' };
 
-        const t0 = Date.now();
-        console.log(`➡️  LLM ${m} (max_tokens=${maxTokens}, timeout=${(LLM_TIMEOUT_MS/1000).toFixed(0)}s)...`);
         const response = await fetchWithTimeout(`${BASE_URL}/chat/completions`, {
           method: 'POST',
           headers: {
@@ -53,7 +51,6 @@ async function chat(messages, options = {}) {
           },
           body: JSON.stringify(body),
         });
-        console.log(`⬅️  LLM ${m}: HTTP ${response.status} in ${((Date.now()-t0)/1000).toFixed(1)}s`);
 
         if (!response.ok) {
           const text = (await response.text()).substring(0, 200);
