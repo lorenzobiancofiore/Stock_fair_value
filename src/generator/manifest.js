@@ -65,7 +65,8 @@ function formatVersionDisplay(versionId) {
  * Restituisce un oggetto con i ticker come chiavi e array di versioni come valori
  */
 export async function getGeneratedManifest() {
-  let rawManifest = [];
+  // Legge il manifest raw (array = vecchio formato, oggetto = nuovo formato)
+  let rawManifest = null;
   
   if (useBlob()) {
     try {
@@ -85,55 +86,64 @@ export async function getGeneratedManifest() {
       const raw = await fs.readFile(manifestLocalPath(), 'utf-8');
       rawManifest = JSON.parse(raw);
     } catch {
-      rawManifest = [];
+      rawManifest = null;
     }
   }
   
-  // Converte dal vecchio formato (array piatto) al nuovo (oggetto per ticker con versioni)
-  // Per retrocompatibilità: se un entry non ha 'versions', lo trattiamo come versione singola
+  // Converte tutto in un oggetto { TICKER: { versions: [], latestVersion } }
   const byTicker = {};
   
-  for (const entry of rawManifest) {
-    const ticker = (entry.ticker || '').toUpperCase();
-    if (!ticker) continue;
-    
-    if (!byTicker[ticker]) {
-      byTicker[ticker] = { versions: [], latestVersion: null };
+  // Controlla se rawManifest è già nel nuovo formato (oggetto con versioni)
+  const isNewFormat = rawManifest
+    && !Array.isArray(rawManifest)
+    && typeof rawManifest === 'object';
+  
+  try {
+    if (isNewFormat) {
+      // Nuovo formato: { TICKER: { versions, latestVersion } }
+      for (const [key, data] of Object.entries(rawManifest)) {
+        const ticker = key.toUpperCase();
+        if (!data || typeof data !== 'object') continue;
+        if (Array.isArray(data.versions)) {
+          byTicker[ticker] = {
+            versions: data.versions.slice(),
+            latestVersion: data.latestVersion || data.versions[0]?.versionId || null
+          };
+        } else if (data.simplePath || data.proPath) {
+          // Singolo entry senza 'versions' (fallback)
+          const versionId = data.versionId || ('legacy-' + ticker);
+          byTicker[ticker] = { versions: [ toVersionEntry(data, versionId) ], latestVersion: versionId };
+        }
+      }
+    } else if (Array.isArray(rawManifest)) {
+      // Vecchio formato: array piatto di entry con .ticker
+      for (const entry of rawManifest) {
+        const ticker = (entry.ticker || '').toUpperCase();
+        if (!ticker) continue;
+        if (!byTicker[ticker]) {
+          byTicker[ticker] = { versions: [], latestVersion: null };
+        }
+        if (entry.versions && Array.isArray(entry.versions)) {
+          // Formato misto: entry con versioni dentro un array
+          for (const v of entry.versions) byTicker[ticker].versions.push(v);
+        } else {
+          // Vecchio formato senza versionId: usa un id distinto per non collidere con quelli nuovi
+          const versionId = entry.versionId || ('legacy-' + ticker);
+          byTicker[ticker].versions.push(toVersionEntry(entry, versionId));
+        }
+      }
     }
-    
-    if (entry.versions && Array.isArray(entry.versions)) {
-      // Nuovo formato: già strutturato
-      byTicker[ticker] = entry;
-    } else {
-      // Vecchio formato: converte in versione singola
-      const versionId = entry.versionId || generateVersionId([]);
-      const versionEntry = {
-        versionId,
-        timestamp: entry.timestamp || new Date().toISOString(),
-        simplePath: entry.simplePath,
-        proPath: entry.proPath,
-        simpleBlobUrl: entry.simpleBlobUrl,
-        proBlobUrl: entry.proBlobUrl,
-        folder: entry.folder,
-        analysisDate: entry.analysisDate,
-        quarter: entry.quarter,
-        name: entry.name,
-        displayName: formatVersionDisplay(versionId),
-        isLatest: true
-      };
-      byTicker[ticker].versions.push(versionEntry);
-    }
+  } catch (e) {
+    console.warn('manifest parse error:', e.message);
   }
   
-  // Ordina versioni per data (più recenti prima) e marca la latest
+  // Ordina versioni per data (più recenti prima), limita e marca la latest
   for (const ticker of Object.keys(byTicker)) {
-    const versions = byTicker[ticker].versions;
-    versions.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+    const versions = byTicker[ticker].versions.filter(v => v && typeof v === 'object');
+    versions.sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
     
     // Limita a MAX_VERSIONS_PER_TICKER
-    if (versions.length > MAX_VERSIONS_PER_TICKER) {
-      byTicker[ticker].versions = versions.slice(0, MAX_VERSIONS_PER_TICKER);
-    }
+    byTicker[ticker].versions = versions.slice(0, MAX_VERSIONS_PER_TICKER);
     
     // Marca la più recente come latest
     if (byTicker[ticker].versions.length > 0) {
@@ -143,6 +153,26 @@ export async function getGeneratedManifest() {
   }
   
   return byTicker;
+}
+
+/**
+ * Normalizza una singola entry in un oggetto versione
+ */
+function toVersionEntry(entry, versionId) {
+  return {
+    versionId,
+    timestamp: entry.timestamp || new Date().toISOString(),
+    simplePath: entry.simplePath,
+    proPath: entry.proPath,
+    simpleBlobUrl: entry.simpleBlobUrl,
+    proBlobUrl: entry.proBlobUrl,
+    folder: entry.folder,
+    analysisDate: entry.analysisDate,
+    quarter: entry.quarter,
+    name: entry.name,
+    displayName: entry.displayName || formatVersionDisplay(versionId),
+    isLatest: true
+  };
 }
 
 /**
@@ -156,8 +186,9 @@ export async function addVersionToManifest(ticker, versionData) {
     manifest[tickerUpper] = { versions: [], latestVersion: null };
   }
   
-  // Genera versionId univoco
-  const versionId = generateVersionId(manifest[tickerUpper].versions);
+  // Usa il versionId esplicito (passato dal chiamante) per garantire coerenza col path salvato,
+  // altrimenti ne genera uno nuovo
+  const versionId = versionData.versionId || generateVersionId(manifest[tickerUpper].versions);
   const timestamp = new Date().toISOString();
   
   const newVersion = {

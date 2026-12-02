@@ -520,7 +520,7 @@
       let versionSelectorHtml = '';
       if (item.versions && item.versions.length > 1) {
         const options = item.versions.map(v => 
-          `<option value="${v.versionId}" ${v.isLatest ? 'selected' : ''}>${v.displayName}${v.isLatest ? ' (Latest)' : ''}</option>`
+          `<option value="${v.versionId}" ${v.isLatest ? 'selected' : ''}>${(v.label || v.displayName)}${v.isLatest ? ' (Latest)' : ''}</option>`
         ).join('');
         versionSelectorHtml = `
           <div class="version-selector">

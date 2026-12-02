@@ -5,7 +5,6 @@ import { spawn } from 'child_process';
 import path from 'path';
 import { generateNarrativeReport } from '../llm/openrouter.js';
 import { generateAndSave } from '../generator/writer.js';
-import { addVersionToManifest } from '../generator/manifest.js';
 import { normalizeTicker, toYahooFinanceFormat, DEFAULT_EXCHANGE } from '../utils/ticker.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -337,23 +336,7 @@ export async function runAnalysis(ticker, exchange = DEFAULT_EXCHANGE) {
       throw e; // senza file generati non c'è report: propaga al catch esterno
     }
 
-    // Registra il report nel manifest (Blob su Vercel, disco in locale) - nuova versione
-    try {
-      const now = new Date();
-      const analysisDate = now.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
-      await addVersionToManifest(yfTicker, {
-        name: companyName,
-        folder: files.folder, // già versionato: ticker/versionId
-        simplePath: files.simplePathname,
-        proPath: files.proPathname,
-        simpleBlobUrl: files.simpleBlobUrl,
-        proBlobUrl: files.proBlobUrl,
-        quarter: latestReportedQuarter || null,
-        analysisDate,
-      });
-    } catch (e) {
-      report.warnings.push(`Manifest: ${e.message}`);
-    }
+    // Il report è già registrato nel manifest da generateAndSave (con versionId coerente)
 
     if (!process.env.VERCEL) await regenerateManifest(); // Aggiorna stocks.json (solo locale)
 

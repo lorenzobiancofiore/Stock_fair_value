@@ -271,8 +271,10 @@ export async function generateAndSave(ticker, companyName, narrative, fvHtmlSimp
   const quarter = latestReportedQuarter || simpleData.quarter; // usa il quarter calcolato
   
   await addVersionToManifest(ticker, {
-    simplePath: blobResult.simplePathname,
-    proPath: blobResult.proPathname,
+    versionId,
+    // URL proxy usabili direttamente dal frontend (con ?version=...)
+    simplePath: blobResult.simpleUrl,
+    proPath: blobResult.proUrl,
     simpleBlobUrl: blobResult.simpleBlobUrl,
     proBlobUrl: blobResult.proBlobUrl,
     folder: `${tickerLower}/${versionId}`,

@@ -126,6 +126,18 @@ function parseItalianDate(dateStr) {
  */
 function flattenManifestWithVersions(manifest) {
   const flat = [];
+  const mapVersion = v => ({
+    versionId: v.versionId,
+    // Label visibile all'utente = data reale di analisi (fallback: data versione)
+    label: v.analysisDate || v.displayName || v.versionId,
+    displayName: v.analysisDate || v.displayName || v.versionId,
+    analysisDate: v.analysisDate,
+    quarter: v.quarter,
+    folder: v.folder,
+    simplePath: v.simplePath,
+    proPath: v.proPath,
+    isLatest: v.isLatest
+  });
   for (const [ticker, data] of Object.entries(manifest)) {
     if (data.versions && data.versions.length > 0) {
       const latest = data.versions[0];
@@ -141,20 +153,41 @@ function flattenManifestWithVersions(manifest) {
         quarter: latest.quarter,
         versionId: latest.versionId,
         displayName: latest.displayName,
+        latestLabel: mapVersion(latest).label,
         isLatest: latest.isLatest,
-        versions: data.versions.map(v => ({
-          versionId: v.versionId,
-          displayName: v.displayName,
-          analysisDate: v.analysisDate,
-          quarter: v.quarter,
-          simplePath: v.simplePath,
-          proPath: v.proPath,
-          isLatest: v.isLatest
-        }))
+        versions: data.versions.map(mapVersion)
       });
     }
   }
   return flat;
+}
+
+/**
+ * Chiave di raggruppamento: ticker "base" senza suffisso exchange
+ * (così "MC" e "MC.PA" finiscono nella stessa scheda)
+ */
+function baseTickerKey(t) {
+  return String(t || '').toUpperCase().split('.')[0];
+}
+
+/**
+ * Costruisce una entry-versione sintetica a partire da un report statico
+ */
+function buildStaticVersion(staticReport) {
+  const date = staticReport.analysisDate && staticReport.analysisDate !== 'N/D'
+    ? staticReport.analysisDate
+    : null;
+  return {
+    versionId: 'legacy-' + baseTickerKey(staticReport.ticker),
+    label: date || 'Precedente',
+    displayName: date || 'Precedente',
+    analysisDate: date,
+    quarter: staticReport.quarter,
+    simplePath: staticReport.simplePath,
+    proPath: staticReport.proPath,
+    isLatest: false,
+    isStatic: true
+  };
 }
 
 export default async function handler(req, res) {
@@ -197,12 +230,26 @@ export default async function handler(req, res) {
     // Converte manifest con versioni in entry piatti per compatibilità
     const generatedReports = flattenManifestWithVersions(generatedManifest);
 
-    // 3. Merge (i generati hanno priorità sul medesimo ticker)
-    const byTicker = new Map();
-    for (const r of staticReports) byTicker.set((r.ticker || '').toUpperCase(), r);
-    for (const r of generatedReports) {
-      const key = (r.ticker || '').toUpperCase();
-      byTicker.set(key, { ...byTicker.get(key), ...r });
+    // 3. Merge raggruppando per ticker BASE (es. "MC" e "MC.PA" -> stessa scheda)
+    const staticByBase = new Map();
+    for (const r of staticReports) staticByBase.set(baseTickerKey(r.ticker), r);
+
+    const byTicker = new Map(); // key = base ticker
+    // Seed: report statici
+    for (const [key, r] of staticByBase) byTicker.set(key, { ...r });
+    // Report generati (hanno priorità) + sintesi dello statico come versione più vecchia
+    for (const g of generatedReports) {
+      const key = baseTickerKey(g.ticker);
+      const existing = byTicker.get(key) || {};
+      const staticR = staticByBase.get(key);
+      const versions = (g.versions || []).slice();
+      // Aggiunge lo statico come versione se esiste e non è già coperto (stessa cartella)
+      if (staticR && (staticR.simplePath || staticR.proPath)) {
+        const staticFolder = String(staticR.folder || '').toLowerCase();
+        const covered = versions.some(v => String(v.folder || '').toLowerCase() === staticFolder);
+        if (!covered) versions.push(buildStaticVersion(staticR));
+      }
+      byTicker.set(key, { ...existing, ...g, versions });
     }
 
     // 4. Normalizza URL (Blob → proxy inline) e aggiungi analysisDateISO + versions
