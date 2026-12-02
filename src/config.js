@@ -9,9 +9,9 @@ export const config = {
     apiKey: process.env.OPENROUTER_API_KEY,
     model: process.env.OPENROUTER_MODEL || 'meta-llama/llama-3.1-70b-instruct',
     // Nuovi modelli per pipeline 2-fasi
-    // Nota: l'account OpenRouter deve avere i provider abilitati.
-    // Usa un modello NVIDIA come default per research (provider nvidia permesso)
-    researchModel: process.env.OPENROUTER_RESEARCH_MODEL || 'nvidia/nemotron-3-ultra-550b-a55b:free',
+    // Default veloci; override con env OPENROUTER_RESEARCH_MODEL / OPENROUTER_WRITER_MODEL.
+    // (se il tuo account OpenRouter è ristretto a certi provider, imposta qui un modello permesso)
+    researchModel: process.env.OPENROUTER_RESEARCH_MODEL || 'perplexity/sonar',
     writerModel: process.env.OPENROUTER_WRITER_MODEL || 'anthropic/claude-haiku-4.5',
     fallbackModels: [
       'nvidia/nemotron-3-ultra-550b-a55b:free',
