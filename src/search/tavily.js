@@ -7,6 +7,8 @@ const client = tavily({ apiKey: config.tavily.apiKey });
 
 // Timeout per ogni chiamata Tavily: se si blocca, lancia errore → scatta il fallback LLM
 const TAVILY_TIMEOUT_MS = parseInt(process.env.TAVILY_TIMEOUT_MS || '20000', 10);
+// Quante ricerche eseguire in parallelo (riduce il tempo totale preservando le query)
+const SEARCH_CONCURRENCY = parseInt(process.env.SEARCH_CONCURRENCY || '3', 10);
 
 function withTimeout(promise, ms, label) {
   let timer;
@@ -14,6 +16,26 @@ function withTimeout(promise, ms, label) {
     timer = setTimeout(() => reject(new Error(`${label} timeout dopo ${ms}ms`)), ms);
   });
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * Esegue fn su ogni item con concorrenza limitata (mantiene l'ordine dei risultati)
+ */
+async function mapLimit(items, limit, fn) {
+  const out = new Array(items.length);
+  let idx = 0;
+  const worker = async () => {
+    while (idx < items.length) {
+      const i = idx++;
+      try {
+        out[i] = await fn(items[i], i);
+      } catch (e) {
+        out[i] = { query: items[i], error: e.message };
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
 }
 
 /**
@@ -72,16 +94,10 @@ export async function searchFinancialDocs(ticker, companyName) {
     `"${sym}"${ex} revenue earnings "quarterly" 2024`,
   ];
 
-  const results = [];
-  for (const query of queries) {
-    try {
-      const res = await search(query, { maxResults: 5 });
-      results.push({ query, ...res });
-      await new Promise(r => setTimeout(r, 200)); // Rate limit
-    } catch (e) {
-      results.push({ query, error: e.message });
-    }
-  }
+  const results = await mapLimit(queries, SEARCH_CONCURRENCY, async (query) => {
+    const res = await search(query, { maxResults: 5 });
+    return { query, ...res };
+  });
   return results;
 }
 
@@ -102,16 +118,10 @@ export async function validateFreshness(ticker, companyName) {
     `"${companyName}" news ${currentMonth} ${currentYear}`,
   ];
 
-  const results = [];
-  for (const query of queries) {
-    try {
-      const res = await search(query, { maxResults: 5, searchDepth: 'basic' });
-      results.push({ query, ...res });
-      await new Promise(r => setTimeout(r, 200));
-    } catch (e) {
-      results.push({ query, error: e.message });
-    }
-  }
+  const results = await mapLimit(queries, SEARCH_CONCURRENCY, async (query) => {
+    const res = await search(query, { maxResults: 5, searchDepth: 'basic' });
+    return { query, ...res };
+  });
   return results;
 }
 
@@ -139,16 +149,10 @@ export async function searchNews(ticker, companyName) {
     `"${sym}"${ex} stock investor news ${currentMonth} ${year}`,
   ];
 
-  const results = [];
-  for (const query of queries) {
-    try {
-      const res = await search(query, { maxResults: 5, searchDepth: 'advanced' });
-      results.push({ query, ...res });
-      await new Promise(r => setTimeout(r, 200));
-    } catch (e) {
-      results.push({ query, error: e.message, results: [] });
-    }
-  }
+  const results = await mapLimit(queries, SEARCH_CONCURRENCY, async (query) => {
+    const res = await search(query, { maxResults: 5, searchDepth: 'advanced' });
+    return { query, ...res };
+  });
   return results;
 }
 
