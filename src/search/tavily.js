@@ -5,6 +5,17 @@ import { searchSymbol, exchangeHint } from '../utils/ticker.js';
 
 const client = tavily({ apiKey: config.tavily.apiKey });
 
+// Timeout per ogni chiamata Tavily: se si blocca, lancia errore → scatta il fallback LLM
+const TAVILY_TIMEOUT_MS = parseInt(process.env.TAVILY_TIMEOUT_MS || '20000', 10);
+
+function withTimeout(promise, ms, label) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label} timeout dopo ${ms}ms`)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 /**
  * Esegue una ricerca web con Tavily + fallback LLM
  */
@@ -18,12 +29,17 @@ async function search(query, options = {}) {
   // Tentativo 1: Tavily
   if (config.tavily.apiKey) {
     try {
-      const response = await client.search(query, {
-        maxResults, searchDepth, includeAnswer,
-      });
-      if (response?.results?.length > 0) return response;
+      const t0 = Date.now();
+      const response = await withTimeout(
+        client.search(query, { maxResults, searchDepth, includeAnswer }),
+        TAVILY_TIMEOUT_MS,
+        'Tavily'
+      );
+      const n = response?.results?.length || 0;
+      console.log(`🔎 Tavily "${query.substring(0, 45)}..." → ${n} risultati in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+      if (n > 0) return response;
     } catch (tavilyError) {
-      console.warn(`⚠️  Tavily fallito per "${query.substring(0,60)}...": ${tavilyError.message}`);
+      console.warn(`⚠️  Tavily fallito per "${query.substring(0, 60)}...": ${tavilyError.message}`);
     }
   } else {
     console.warn('⚠️  Tavily API key non configurata');
