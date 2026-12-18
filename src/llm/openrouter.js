@@ -269,6 +269,8 @@ ${JSON.stringify({ search: compactSearch, news: compactNews, analyst: compactAna
 Restituisci SOLO JSON valido con questa struttura:
 
 badges: {positive, negative, mixed} - brevi label colorate
+simple.headlines: {exec, growth, scenarios, valuation, fairvalue} - titoli brevi e incisivi (max 90 caratteri) per le sezioni del report semplice
+pro.headlines: {exec, market, financial, quality, mix, news, catalysts, scenarios, valuation, risks, conclusion, fairvalue} - titoli brevi e incisivi (max 90 caratteri) per le sezioni del report pro
 simple.execSummary: {label, text} - sintesi qualitativa "Qualità a sconto": label breve + 4-6 frasi dettagliate
 simple.growth: {period, metrics[].{label,value,sub}, plainExplanation, guidance[].{label,value,sub}} - almeno 4 metrics
 simple.scenarios: {intro, bull/base/bear.{label,headline,price,text}} - text 3-4 frasi ciascuno

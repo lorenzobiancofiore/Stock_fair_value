@@ -147,6 +147,22 @@ function otherModeUrl(ticker, mode) {
   return `${tl}-${mode}.html`;
 }
 
+const DEFAULT_HEADLINES = {
+  exec: 'Sintesi esecutiva',
+  market: 'Istantanea di mercato',
+  financial: 'Analisi finanziaria approfondita',
+  quality: 'Qualità degli utili',
+  mix: 'Mix di business',
+  news: 'Notizie e narrativa recente',
+  catalysts: 'Calendario catalizzatori',
+  scenarios: 'Scenari: bull, base, bear',
+  valuation: 'Framework di valutazione',
+  risks: 'Rischi principali',
+  conclusion: 'Conclusione',
+  fairvalue: 'Fair value secondo il modello',
+  growth: 'Come sta crescendo',
+};
+
 function prepareSimpleData(ticker, companyName, narrative, fvHtmlSimple, accent, fv, latestReportedQuarter) {
   const tl = normalizeTicker(ticker);
   const now = new Date();
@@ -163,6 +179,7 @@ function prepareSimpleData(ticker, companyName, narrative, fvHtmlSimple, accent,
     valuationIntro: narrative?.simple?.valuationIntro || '',
     scale, legends: narrative?.simple?.legends || {},
     qa: narrative?.simple?.qa || null, fairValueHtmlSimple: fvHtmlSimple,
+    headlines: { ...DEFAULT_HEADLINES, ...(narrative?.simple?.headlines || {}) },
     fvDisplay: computeFvDisplay(fv),
   };
 }
@@ -188,6 +205,7 @@ function prepareProData(ticker, companyName, narrative, fvHtmlPro, accent, fv, l
     otherModeIcon: '📄', otherModeLabel: 'Semplice', accent, accentHover: accent,
     ...pro, 
     kpis: filteredKpis,  // KPI filtrati
+    headlines: { ...DEFAULT_HEADLINES, ...(pro.headlines || {}) },
     fairValueHtmlPro: fvHtmlPro,
     fvDisplay: computeFvDisplay(fv),
   };

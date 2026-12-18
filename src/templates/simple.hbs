@@ -1,71 +1,69 @@
 <!DOCTYPE html><html lang="it"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>{{companyName}} {{ticker}} - Semplice</title>{{> shared.css }}</head><body>
 {{> shared.header }}
-<div class="wrap-s">
-<!-- 00: Executive Summary -->
-<div class="sec">
-<div class="p-tag">{{ticker}}</div><h2 class="s-h2">Executive Summary</h2>
-{{#if execSummary}}<div class="thesis"><div class="thesis-lbl">{{execLabel}}</div><p style="color:#e8eaf0;font-size:14px;line-height:1.75">{{execSummary}}</p></div>{{/if}}
-{{#if tvSymbol}}<div class="tv-chart-card"><div class="tv-chart-header"><h3>Andamento del titolo</h3><p>Grafico interattivo di {{companyName}} ({{ticker}})</p></div>
-<div class="tv-chart-wrapper" data-tv-symbol="{{tvSymbol}}" data-tv-mode="simple"><div class="tv-chart-container"></div><div class="tv-skeleton" aria-hidden="true"></div></div>
-<div class="tv-disclaimer">Dati di mercato forniti da TradingView. Il fair value riportato sotto il grafico &egrave; un&rsquo;elaborazione proprietaria del sistema.</div></div>{{/if}}
-{{#if execKpis}}<div class="kpi-g">{{#each execKpis}}<div class="kpi{{#if highlight}} hi{{/if}}"><div class="kpi-l">{{label}}</div><div class="kpi-v">{{value}}</div><div class="kpi-s">{{sub}}</div></div>{{/each}}</div>{{/if}}
-{{#if verdict}}<p style="color:#9ca3af;font-size:14px;line-height:1.8"><strong style="color:#e8eaf0">Verdetto:</strong> {{verdict}}</p>{{/if}}
+<div class="wrap">
+
+<!-- 01 Executive Summary -->
+<div class="sec" id="exec">
+  <div class="p-tag">01 &middot; Sintesi esecutiva</div>
+  <div class="p-h2">{{headlines.exec}}</div>
+  <div class="thesis"><div class="thesis-lbl">{{execLabel}}</div>{{execSummary}}</div>
+  {{#if tvSymbol}}<div class="tv-chart-card"><div class="tv-chart-header"><h3>Andamento del titolo</h3><p>Grafico interattivo di {{companyName}} ({{ticker}})</p></div>
+  <div class="tv-chart-wrapper" data-tv-symbol="{{tvSymbol}}" data-tv-mode="simple"><div class="tv-chart-container"></div><div class="tv-skeleton" aria-hidden="true"></div></div>
+  <div class="tv-disclaimer">Dati di mercato forniti da TradingView. Il fair value riportato nel report &egrave; un&rsquo;elaborazione proprietaria del sistema.</div></div>{{/if}}
+  {{#if execKpis}}<div class="kpi-g">{{#each execKpis}}<div class="kpi{{#if highlight}} hi{{/if}}"><div class="kpi-l">{{label}}</div><div class="kpi-v">{{value}}</div><div class="kpi-s">{{sub}}</div></div>{{/each}}</div>{{/if}}
+  {{#if verdict}}<p style="color:var(--sub);font-size:14px;line-height:1.8"><strong style="color:var(--text)">Verdetto:</strong> {{verdict}}</p>{{/if}}
 </div>
 
-
-<!-- 01: Come sta crescendo -->
-<div class="sec">
-<div class="s-num">01</div><h2 class="s-h2">Come sta crescendo {{companyName}}</h2>
-{{#if growing.period}}<div class="card"><div style="color:#9ca3af;font-size:13px;margin-bottom:20px">{{growing.period}}</div>{{/if}}
-{{#if growing.metrics}}<div class="g2" style="margin-bottom:16px">
-{{#each growing.metrics}}<div class="stat"><div class="lbl">{{label}}</div><div class="big">{{value}}</div><div class="sub">{{sub}}</div></div>{{/each}}
-</div>{{/if}}
-{{#if growing.plainExplanation}}<div class="ebox"><div style="color:#e8eaf0;font-size:14px;font-weight:700;margin-bottom:6px">In parole semplici</div><div style="color:#9ca3af;font-size:14px;line-height:1.7">{{growing.plainExplanation}}</div></div>{{/if}}
-{{#if growing.guidance}}</div><div class="card"><div style="color:#9ca3af;font-size:13px;margin-bottom:16px">Previsioni per il prossimo periodo</div><div class="g2">{{#each growing.guidance}}<div class="ibox"><div class="lbl">{{label}}</div><div class="ival">{{value}}</div><div class="sub">{{sub}}</div></div>{{/each}}</div></div>{{/if}}
+<!-- 02 Come sta crescendo -->
+<div class="sec" id="growth">
+  <div class="p-tag">02 &middot; Come sta crescendo</div>
+  <div class="p-h2">{{headlines.growth}}</div>
+  {{#if growing.period}}<p style="color:var(--sub);font-size:14px;margin-bottom:10px">{{growing.period}}</p>{{/if}}
+  {{#if growing.metrics}}<div class="kpi-g">{{#each growing.metrics}}<div class="kpi"><div class="kpi-l">{{label}}</div><div class="kpi-v">{{value}}</div><div class="kpi-s">{{sub}}</div></div>{{/each}}</div>{{/if}}
+  {{#if growing.plainExplanation}}<div class="fb"><div class="fb-r"><span class="fl">In parole semplici</span>{{growing.plainExplanation}}</div></div>{{/if}}
+  {{#if growing.guidance}}<div style="color:var(--sub);font-size:13px;margin:14px 0 6px">Previsioni per il prossimo periodo</div><div class="kpi-g">{{#each growing.guidance}}<div class="kpi"><div class="kpi-l">{{label}}</div><div class="kpi-v">{{value}}</div><div class="kpi-s">{{sub}}</div></div>{{/each}}</div>{{/if}}
 </div>
 
-<!-- 02: Cosa può succedere -->
-<div class="sec">
-<div class="s-num">02</div><h2 class="s-h2">Cosa può succedere</h2>
-{{#if scenarios.intro}}<p style="color:#9ca3af;font-size:15px;line-height:1.7;margin-bottom:20px">{{scenarios.intro}}</p>{{/if}}
-{{#if scenarios.bull}}
-<div class="sc sc-bull"><div class="sc-hdr"><div><div style="color:#9ca3af;font-size:12px">{{scenarios.bull.label}}</div><div style="color:#00c896;font-size:20px;font-weight:800">{{scenarios.bull.headline}}</div></div><div style="color:#00c896;font-size:28px;font-weight:900;font-family:monospace">{{scenarios.bull.price}}</div></div><p style="color:#e8eaf0;font-size:15px;line-height:1.75">{{scenarios.bull.text}}</p></div>
-{{/if}}
-{{#if scenarios.base}}
-<div class="sc sc-base"><div class="sc-hdr"><div><div style="color:#9ca3af;font-size:12px">{{scenarios.base.label}}</div><div style="color:#f5a623;font-size:20px;font-weight:800">{{scenarios.base.headline}}</div></div><div style="color:#f5a623;font-size:28px;font-weight:900;font-family:monospace">{{scenarios.base.price}}</div></div><p style="color:#e8eaf0;font-size:15px;line-height:1.75">{{scenarios.base.text}}</p></div>
-{{/if}}
-{{#if scenarios.bear}}
-<div class="sc sc-bear"><div class="sc-hdr"><div><div style="color:#9ca3af;font-size:12px">{{scenarios.bear.label}}</div><div style="color:#e05252;font-size:20px;font-weight:800">{{scenarios.bear.headline}}</div></div><div style="color:#e05252;font-size:28px;font-weight:900;font-family:monospace">{{scenarios.bear.price}}</div></div><p style="color:#e8eaf0;font-size:15px;line-height:1.75">{{scenarios.bear.text}}</p></div>
-{{/if}}
+<!-- 03 Cosa può succedere -->
+<div class="sec" id="scen">
+  <div class="p-tag">03 &middot; Cosa pu&ograve; succedere</div>
+  <div class="p-h2">{{headlines.scenarios}}</div>
+  {{#if scenarios.intro}}<p style="color:var(--sub);font-size:14px;margin-bottom:12px">{{scenarios.intro}}</p>{{/if}}
+  {{#if scenarios.bull}}<div class="pcard pcard-bull"><div class="pcard-l" style="color:var(--bull)">{{scenarios.bull.label}}{{#if scenarios.bull.headline}} &middot; {{scenarios.bull.headline}}{{/if}}</div><div class="pcard-txt">{{scenarios.bull.text}}</div><div class="pcard-p" style="color:var(--bull)">{{scenarios.bull.price}}</div></div>{{/if}}
+  {{#if scenarios.base}}<div class="pcard pcard-base"><div class="pcard-l" style="color:var(--warn)">{{scenarios.base.label}}{{#if scenarios.base.headline}} &middot; {{scenarios.base.headline}}{{/if}}</div><div class="pcard-txt">{{scenarios.base.text}}</div><div class="pcard-p" style="color:var(--warn)">{{scenarios.base.price}}</div></div>{{/if}}
+  {{#if scenarios.bear}}<div class="pcard pcard-bear"><div class="pcard-l" style="color:var(--bear)">{{scenarios.bear.label}}{{#if scenarios.bear.headline}} &middot; {{scenarios.bear.headline}}{{/if}}</div><div class="pcard-txt">{{scenarios.bear.text}}</div><div class="pcard-p" style="color:var(--bear)">{{scenarios.bear.price}}</div></div>{{/if}}
 </div>
 
-<!-- 03: Quanto vale il titolo -->
-<div class="sec">
-<div class="s-num">03</div><h2 class="s-h2">Quanto vale il titolo</h2>
-{{#if valuationIntro}}<p style="color:#9ca3af;font-size:15px;line-height:1.7;margin-bottom:24px">{{valuationIntro}}</p>{{/if}}
-{{#if scale}}
-<div class="card"><div class="rng"><div class="rng-bar"></div>
-<div class="rl" style="left:0%"><div style="color:#e05252;font-size:11px;font-weight:700">BEAR</div><div style="color:#e05252;font-size:16px;font-weight:900;font-family:monospace">{{scale.bear}}</div></div>
-<div class="rl" style="left:{{scale.basePos}}%"><div style="color:#f5a623;font-size:11px;font-weight:700">BASE</div><div style="color:#f5a623;font-size:16px;font-weight:900;font-family:monospace">{{scale.base}}</div></div>
-<div class="rl" style="left:100%"><div style="color:#00c896;font-size:11px;font-weight:700">BULL</div><div style="color:#00c896;font-size:16px;font-weight:900;font-family:monospace">{{scale.bull}}</div></div>
-<div class="rdot" style="left:{{scale.currentPos}}%"><div class="rdot-c"></div><div class="rdot-l"><div style="color:#e8eaf0;font-size:11px;font-weight:700">OGGI</div><div style="color:#e8eaf0;font-size:16px;font-weight:900;font-family:monospace">{{scale.current}}</div></div></div>
-</div>
-<div style="margin-top:60px;padding-top:16px;border-top:1px solid #1e2230">
-<div class="leg"><div class="leg-dot" style="background:#e05252"></div><div style="color:#9ca3af;font-size:14px;line-height:1.6"><strong style="color:#e05252">Bear {{scale.bear}}-{{scale.bearHigh}}:</strong> {{legends.bear}}</div></div>
-<div class="leg"><div class="leg-dot" style="background:#f5a623"></div><div style="color:#9ca3af;font-size:14px;line-height:1.6"><strong style="color:#f5a623">Base {{scale.baseLow}}-{{scale.baseHigh}}:</strong> {{legends.base}}</div></div>
-<div class="leg"><div class="leg-dot" style="background:#00c896"></div><div style="color:#9ca3af;font-size:14px;line-height:1.6"><strong style="color:#00c896">Bull {{scale.bullLow}}-{{scale.bullHigh}}:</strong> {{legends.bull}}</div></div>
-</div></div>
-{{/if}}
-{{#if qa}}<div class="card"><div style="color:#e8eaf0;font-size:16px;font-weight:800;margin-bottom:12px">{{qa.question}}</div><p style="color:#9ca3af;font-size:14px;line-height:1.8;margin-bottom:10px">{{qa.answer}}</p></div>{{/if}}
+<!-- 04 Quanto vale il titolo -->
+<div class="sec" id="val">
+  <div class="p-tag">04 &middot; Quanto vale il titolo</div>
+  <div class="p-h2">{{headlines.valuation}}</div>
+  {{#if valuationIntro}}<p style="color:var(--sub);font-size:14px;margin-bottom:12px">{{valuationIntro}}</p>{{/if}}
+  {{#if scale}}<div class="fb">
+    <div class="rng"><div class="rng-bar"></div>
+      <div class="rl" style="left:0%"><div class="rl-n" style="color:var(--bear)">BEAR</div><div class="rl-v" style="color:var(--bear)">{{scale.bear}}</div></div>
+      <div class="rl" style="left:{{scale.basePos}}%"><div class="rl-n" style="color:var(--warn)">BASE</div><div class="rl-v" style="color:var(--warn)">{{scale.base}}</div></div>
+      <div class="rl" style="left:100%"><div class="rl-n" style="color:var(--bull)">BULL</div><div class="rl-v" style="color:var(--bull)">{{scale.bull}}</div></div>
+      <div class="rdot" style="left:{{scale.currentPos}}%"><div class="rdot-c"></div><div class="rdot-l">OGGI {{scale.current}}</div></div>
+    </div>
+    <div style="margin-top:56px;padding-top:14px;border-top:1px solid var(--border)">
+      <div class="leg"><div class="leg-dot" style="background:var(--bear)"></div><div style="color:var(--sub);font-size:13.5px;line-height:1.6"><strong style="color:var(--bear)">Bear {{scale.bear}}-{{scale.bearHigh}}:</strong> {{legends.bear}}</div></div>
+      <div class="leg"><div class="leg-dot" style="background:var(--warn)"></div><div style="color:var(--sub);font-size:13.5px;line-height:1.6"><strong style="color:var(--warn)">Base {{scale.baseLow}}-{{scale.baseHigh}}:</strong> {{legends.base}}</div></div>
+      <div class="leg"><div class="leg-dot" style="background:var(--bull)"></div><div style="color:var(--sub);font-size:13.5px;line-height:1.6"><strong style="color:var(--bull)">Bull {{scale.bullLow}}-{{scale.bullHigh}}:</strong> {{legends.bull}}</div></div>
+    </div></div>{{/if}}
+  {{#if qa}}<div class="thesis" style="margin-top:14px"><div class="thesis-lbl">{{qa.question}}</div>{{qa.answer}}</div>{{/if}}
 </div>
 
-<!-- 04: Il prezzo giusto secondo i conti -->
-<div class="sec">
-{{> fairvalue }}
-{{{fairValueHtmlSimple}}}
+<!-- 05 Fair Value -->
+<div class="sec" id="fv">
+  <div class="p-tag">05 &middot; Fair Value</div>
+  <div class="p-h2">{{headlines.fairvalue}}</div>
+  {{> fairvalue }}
+  {{{fairValueHtmlSimple}}}
 </div>
 
 <div class="disc">Disclaimer: contenuto informativo basato su fonti pubbliche al {{date}}. Non &egrave; consulenza finanziaria.</div>
 </div>
 {{> shared.chart }}
 </body></html>
+
