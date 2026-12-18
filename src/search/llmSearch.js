@@ -6,6 +6,14 @@ const API_KEY = config.openRouter.apiKey;
 // Timeout per ogni ricerca LLM (evita hang fino al kill della funzione Vercel)
 const SEARCH_TIMEOUT_MS = parseInt(process.env.LLM_SEARCH_TIMEOUT_MS || '45000', 10);
 
+// Rimuove eventuali tag HTML residui dal testo del modello (regex conservativa)
+function stripTags(s) {
+  return String(s || '')
+    .replace(/<\/?(?:strong|b|em|i|u|br|p|div|span|a|ul|ol|li|h[1-6])\b[^>]*>/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 /**
  * Cerca sul web via LLM con il server tool di OpenRouter (openrouter:web_search)
  * Model-agnostic: usa Google Gemini 2.5 Flash + fallback gratuiti
@@ -50,7 +58,7 @@ async function fetchLLM(query) {
 
       const data = await response.json();
       const content = data.choices?.[0]?.message?.content || '';
-      return content;
+      return stripTags(content);
     } catch (e) {
       console.warn(`⚠️  LLM search ${model} error: ${e.message}`);
       continue;

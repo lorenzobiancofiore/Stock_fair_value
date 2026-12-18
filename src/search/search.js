@@ -8,6 +8,34 @@ const BRAVE_TIMEOUT_MS = parseInt(process.env.BRAVE_TIMEOUT_MS || '20000', 10);
 const SEARCH_CONCURRENCY = parseInt(process.env.SEARCH_CONCURRENCY || '3', 10);
 
 /**
+ * Rimuove tag HTML e normalizza gli spazi (i motori di ricerca restituiscono
+ * description/title con markup tipo <strong>...</strong>).
+ */
+function stripHtml(s) {
+  return String(s || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Estrae un nome azienda "pulito" da un testo di risultato di ricerca.
+ * Scarta descrizioni/frasi promozionali (es. "Find the latest … stock quote").
+ */
+function cleanCompanyName(s) {
+  let name = stripHtml(s);
+  if (!name) return '';
+  name = name.split('(')[0];              // taglia "(MU)"
+  name = name.split(/\s+[-–|:]\s+/)[0];   // taglia dopo separatori tipo " - ", " | ", ": "
+  name = name.replace(/[.,;:\s]+$/, '').trim();
+  if (name.length < 2 || name.length > 60) return '';
+  if (/stock|quote|price|news|finance|investing|marketwatch|yahoo|reuters|chart|seekingalpha|find the latest/i.test(name)) return '';
+  return name;
+}
+
+/**
  * Esegue fn su ogni item con concorrenza limitata (mantiene l'ordine dei risultati)
  */
 async function mapLimit(items, limit, fn) {
@@ -47,9 +75,9 @@ async function searchBrave(query, maxResults = 10) {
 
   const data = await res.json();
   const items = (data.web?.results || []).map(r => ({
-    title: r.title,
+    title: stripHtml(r.title),
     url: r.url,
-    content: r.description,
+    content: stripHtml(r.description),
     publishedDate: r.age || r.page_age || null,
   }));
 
@@ -71,9 +99,10 @@ async function search(query, options = {}) {
     try {
       const res = await searchBrave(query, maxResults);
       if (res?.results?.length > 0) return res;
-      console.warn(`⚠️  Brave: nessun risultato per "${query.substring(0, 50)}..."`);
+      // Nessun risultato: normale per alcune query → log informativo (non un warning)
+      console.log(`ℹ️  Brave: 0 risultati per "${stripHtml(query).substring(0, 60)}"`);
     } catch (braveError) {
-      console.warn(`⚠️  Brave fallito per "${query.substring(0, 60)}...": ${braveError.message}`);
+      console.warn(`⚠️  Brave fallito per "${stripHtml(query).substring(0, 60)}": ${braveError.message}`);
     }
   } else {
     console.warn('⚠️  BRAVE_API_KEY non configurata: uso il fallback LLM');
@@ -205,8 +234,12 @@ export async function resolveCompanyName(ticker) {
   const query = `"${searchSymbol(ticker)}"${exchangeHint(ticker)} company name stock`;
   try {
     const res = await search(query, { maxResults: 5 });
-    if (res.answer) return res.answer;
-    if (res.results?.[0]?.content) return res.results[0].content.substring(0, 200);
+    // Prova answer, titolo e content del primo risultato (tutti sanificati)
+    const candidates = [res.answer, res.results?.[0]?.title, res.results?.[0]?.content];
+    for (const c of candidates) {
+      const name = cleanCompanyName(c);
+      if (name) return name;
+    }
     return ticker;
   } catch {
     return ticker;
