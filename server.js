@@ -124,7 +124,7 @@ app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
     openRouterKey: config.openRouter.apiKey ? '✅ configured' : '❌ missing',
-    tavilyKey: config.tavily.apiKey ? '✅ configured' : '❌ missing',
+    braveKey: config.search.braveApiKey ? '✅ configured' : '⚠️ not set (fallback LLM)',
     fairValueUrl: config.fairValue.baseUrl,
     model: config.openRouter.model,
     timestamp: new Date().toISOString(),
@@ -144,7 +144,7 @@ app.listen(config.port, () => {
 ║   ────────────────────────────            ║
 ║   Port: ${config.port}                         ║
 ║   OpenRouter: ${config.openRouter.apiKey ? '✅' : '❌'}                          ║
-║   Tavily: ${config.tavily.apiKey ? '✅' : '❌'}                              ║
+║   Brave: ${config.search.braveApiKey ? '✅' : '➖'}                               ║
 ║   Model: ${config.openRouter.model.slice(0, 30)}...  ║
 ║                                          ║
 ║   http://localhost:${config.port}                 ║

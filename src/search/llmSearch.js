@@ -12,13 +12,10 @@ const SEARCH_TIMEOUT_MS = parseInt(process.env.LLM_SEARCH_TIMEOUT_MS || '45000',
  * Il server tool è eseguito lato OpenRouter, nessuna implementazione client richiesta
  */
 async function fetchLLM(query) {
-  const models = [
-    'google/gemini-2.5-flash',
-    // Fallback gratuiti se il modello primario non è disponibile
-    'google/gemini-2.0-flash-exp:free',
-    'nvidia/nemotron-3-ultra-550b-a55b:free',
-    'microsoft/phi-4:free',
-  ];
+  const models = (process.env.OPENROUTER_SEARCH_MODELS
+    ? process.env.OPENROUTER_SEARCH_MODELS.split(',')
+    : ['google/gemini-2.5-flash-lite', 'google/gemini-3.5-flash', 'nvidia/nemotron-3-ultra-550b-a55b:free']
+  ).map(s => s.trim()).filter(Boolean);
 
   for (const model of models) {
     try {
@@ -64,7 +61,7 @@ async function fetchLLM(query) {
 }
 
 /**
- * Chiamata LLM con web search che restituisce formato simile a Tavily
+ * Chiamata LLM con web search che restituisce il formato standard dei risultati
  * (compatibile con compactSearchResults)
  */
 export async function searchWeb(query, options = {}) {
@@ -79,7 +76,7 @@ export async function searchWeb(query, options = {}) {
     return { query, results: [], answer: '' };
   }
 
-  // Trasforma in formato simile a Tavily per compatibilità
+  // Normalizza nel formato standard dei risultati di ricerca
   const result = {
     title: query,
     url: '',

@@ -1,22 +1,11 @@
-import { tavily } from '@tavily/core';
 import { config } from '../config.js';
-import { searchWeb, searchBatch } from './llmSearch.js';
+import { searchWeb } from './llmSearch.js';
 import { searchSymbol, exchangeHint } from '../utils/ticker.js';
 
-const client = tavily({ apiKey: config.tavily.apiKey });
-
-// Timeout per ogni chiamata Tavily: se si blocca, lancia errore → scatta il fallback LLM
-const TAVILY_TIMEOUT_MS = parseInt(process.env.TAVILY_TIMEOUT_MS || '20000', 10);
+// Timeout per la chiamata Brave (se si blocca → scatta il fallback LLM)
+const BRAVE_TIMEOUT_MS = parseInt(process.env.BRAVE_TIMEOUT_MS || '20000', 10);
 // Quante ricerche eseguire in parallelo (riduce il tempo totale preservando le query)
 const SEARCH_CONCURRENCY = parseInt(process.env.SEARCH_CONCURRENCY || '3', 10);
-
-function withTimeout(promise, ms, label) {
-  let timer;
-  const timeout = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${label} timeout dopo ${ms}ms`)), ms);
-  });
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
-}
 
 /**
  * Esegue fn su ogni item con concorrenza limitata (mantiene l'ordine dei risultati)
@@ -39,33 +28,58 @@ async function mapLimit(items, limit, fn) {
 }
 
 /**
- * Esegue una ricerca web con Tavily + fallback LLM
+ * Ricerca web via Brave Search API.
+ * Ritorna un oggetto compatibile con la pipeline: { query, answer, results:[{title,url,content}] }
+ */
+async function searchBrave(query, maxResults = 10) {
+  const url = new URL('https://api.search.brave.com/res/v1/web/search');
+  url.searchParams.set('q', query);
+  url.searchParams.set('count', String(Math.min(Math.max(maxResults, 1), 20)));
+
+  const res = await fetch(url.toString(), {
+    headers: {
+      'Accept': 'application/json',
+      'X-Subscription-Token': config.search.braveApiKey,
+    },
+    signal: AbortSignal.timeout(BRAVE_TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+  const data = await res.json();
+  const items = (data.web?.results || []).map(r => ({
+    title: r.title,
+    url: r.url,
+    content: r.description,
+    publishedDate: r.age || r.page_age || null,
+  }));
+
+  return {
+    query,
+    answer: items[0]?.content || '',
+    results: items,
+  };
+}
+
+/**
+ * Esegue una ricerca web: Brave (primario) con fallback LLM.
  */
 async function search(query, options = {}) {
-  const {
-    maxResults = 10,
-    searchDepth = 'advanced',
-    includeAnswer = true,
-  } = options;
+  const { maxResults = 10 } = options;
 
-  // Tentativo 1: Tavily
-  if (config.tavily.apiKey) {
+  // 1) Brave (primario) se configurato
+  if (config.search.braveApiKey) {
     try {
-      const response = await withTimeout(
-        client.search(query, { maxResults, searchDepth, includeAnswer }),
-        TAVILY_TIMEOUT_MS,
-        'Tavily'
-      );
-      if (response?.results?.length > 0) return response;
-    } catch (tavilyError) {
-      console.warn(`⚠️  Tavily fallito per "${query.substring(0, 60)}...": ${tavilyError.message}`);
+      const res = await searchBrave(query, maxResults);
+      if (res?.results?.length > 0) return res;
+      console.warn(`⚠️  Brave: nessun risultato per "${query.substring(0, 50)}..."`);
+    } catch (braveError) {
+      console.warn(`⚠️  Brave fallito per "${query.substring(0, 60)}...": ${braveError.message}`);
     }
   } else {
-    console.warn('⚠️  Tavily API key non configurata');
+    console.warn('⚠️  BRAVE_API_KEY non configurata: uso il fallback LLM');
   }
 
-  // Fallback: LLM web search
-  console.log(`   🔄 Fallback: cerco su web via LLM...`);
+  // 2) Fallback: LLM web search
   try {
     const llmResult = await searchWeb(query, options);
     if (llmResult.results?.length > 0) return llmResult;
@@ -106,7 +120,7 @@ export async function validateFreshness(ticker, companyName) {
   const currentMonth = new Date().toLocaleString('default', { month: 'long' });
   const sym = searchSymbol(ticker);
   const ex = exchangeHint(ticker);
-  
+
   const queries = [
     `"${sym}"${ex} stock price today`,
     `"${companyName}" latest earnings results ${currentYear}`,
@@ -116,7 +130,7 @@ export async function validateFreshness(ticker, companyName) {
   ];
 
   const results = await mapLimit(queries, SEARCH_CONCURRENCY, async (query) => {
-    const res = await search(query, { maxResults: 5, searchDepth: 'basic' });
+    const res = await search(query, { maxResults: 5 });
     return { query, ...res };
   });
   return results;
@@ -147,7 +161,7 @@ export async function searchNews(ticker, companyName) {
   ];
 
   const results = await mapLimit(queries, SEARCH_CONCURRENCY, async (query) => {
-    const res = await search(query, { maxResults: 5, searchDepth: 'advanced' });
+    const res = await search(query, { maxResults: 5 });
     return { query, ...res };
   });
   return results;
@@ -190,7 +204,7 @@ export async function searchAnalystTargets(ticker) {
 export async function resolveCompanyName(ticker) {
   const query = `"${searchSymbol(ticker)}"${exchangeHint(ticker)} company name stock`;
   try {
-    const res = await search(query, { maxResults: 5, searchDepth: 'basic' });
+    const res = await search(query, { maxResults: 5 });
     if (res.answer) return res.answer;
     if (res.results?.[0]?.content) return res.results[0].content.substring(0, 200);
     return ticker;
@@ -198,3 +212,4 @@ export async function resolveCompanyName(ticker) {
     return ticker;
   }
 }
+

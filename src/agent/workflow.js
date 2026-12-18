@@ -1,5 +1,5 @@
 import { getFairValue, getFairValueHtmlSimple, getFairValueHtmlPro, getAccentColor } from '../fairvalue/client.js';
-import { searchFinancialDocs, validateFreshness, searchNews, searchAnalystTargets, resolveCompanyName } from '../search/tavily.js';
+import { searchFinancialDocs, validateFreshness, searchNews, searchAnalystTargets, resolveCompanyName } from '../search/search.js';
 import { fileURLToPath } from 'url';
 import { spawn } from 'child_process';
 import path from 'path';

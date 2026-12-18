@@ -13,16 +13,16 @@ export const config = {
     // (se il tuo account OpenRouter è ristretto a certi provider, imposta qui un modello permesso)
     researchModel: process.env.OPENROUTER_RESEARCH_MODEL || 'perplexity/sonar',
     writerModel: process.env.OPENROUTER_WRITER_MODEL || 'anthropic/claude-haiku-4.5',
-    fallbackModels: [
-      'nvidia/nemotron-3-ultra-550b-a55b:free',
-      'google/gemini-2.0-flash-exp:free',
-      'microsoft/phi-4:free',
-    ],
+    fallbackModels: (process.env.OPENROUTER_FALLBACK_MODELS
+      ? process.env.OPENROUTER_FALLBACK_MODELS.split(',')
+      : ['nvidia/nemotron-3-ultra-550b-a55b:free', 'google/gemini-2.5-flash-lite']
+    ).map(s => s.trim()).filter(Boolean),
     baseUrl: process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1',
   },
   
-  tavily: {
-    apiKey: process.env.TAVILY_API_KEY,
+  search: {
+    // Brave Search API (provider principale per le ricerche web; fallback su LLM se assente)
+    braveApiKey: process.env.BRAVE_API_KEY,
   },
   
   fairValue: {
@@ -39,7 +39,7 @@ export const config = {
 // Validate required config
 const required = [];
 if (!config.openRouter.apiKey) required.push('OPENROUTER_API_KEY');
-if (!config.tavily.apiKey) required.push('TAVILY_API_KEY');
+// BRAVE_API_KEY è opzionale: senza di essa la ricerca usa il fallback LLM
 
 if (required.length > 0) {
   console.warn(`⚠️  Missing required env vars: ${required.join(', ')}`);
