@@ -93,6 +93,18 @@ function computeScalePositions(scale) {
   return { ...scale, basePos, currentPos, bearHigh: Math.round((b + (m - b) * 0.3) * 100) / 100, baseLow: Math.round((m - sp) * 100) / 100, baseHigh: Math.round((m + sp) * 100) / 100, bullLow: Math.round((l - (l - m) * 0.3) * 100) / 100, bullHigh: Math.round((l + (l - m) * 0.3) * 100) / 100 };
 }
 
+/**
+ * Normalizza un badge in stringa: gestisce stringhe, array e oggetti
+ * (l'LLM a volte restituisce badges come oggetti/array → "[object Object]").
+ */
+function toBadgeText(v) {
+  if (v == null) return '';
+  if (typeof v === 'string') return v;
+  if (Array.isArray(v)) return v.map(toBadgeText).filter(Boolean).join(' &middot; ');
+  if (typeof v === 'object') return toBadgeText(v.label ?? v.text ?? v.value ?? v.title ?? v.name);
+  return String(v);
+}
+
 function computeBadges(fv) {
   const upside = fv?.primary_upside;
   const grade = fv?.grade;
@@ -172,7 +184,7 @@ function prepareSimpleData(ticker, companyName, narrative, fvHtmlSimple, accent,
   const scale = computeScalePositions(narrative?.simple?.scale || {});
   return {
     ticker: ticker.toUpperCase(), companyName, exchange: 'Borsa', quarter: q, date: today,
-    badgePositive: badges.positive || '', badgeNegative: badges.negative || '', badgeMixed: badges.mixed || '',
+    badgePositive: toBadgeText(badges.positive), badgeNegative: toBadgeText(badges.negative), badgeMixed: toBadgeText(badges.mixed),
     currentModeIcon: '📄', currentModeLabel: 'Semplice', otherFile: otherModeUrl(ticker, 'pro'),
     otherModeIcon: '📊', otherModeLabel: 'Pro', accent, accentHover: accent,
     growing: narrative?.simple?.growth || narrative?.simple?.growing || {}, scenarios: narrative?.simple?.scenarios || {},
@@ -200,7 +212,7 @@ function prepareProData(ticker, companyName, narrative, fvHtmlPro, accent, fv, l
   
   return {
     ticker: ticker.toUpperCase(), companyName, exchange: 'Borsa', quarter: q, date: today,
-    badgePositive: badges.positive || '', badgeNegative: badges.negative || '', badgeMixed: badges.mixed || '',
+    badgePositive: toBadgeText(badges.positive), badgeNegative: toBadgeText(badges.negative), badgeMixed: toBadgeText(badges.mixed),
     currentModeIcon: '📊', currentModeLabel: 'Pro', otherFile: otherModeUrl(ticker, 'semplice'),
     otherModeIcon: '📄', otherModeLabel: 'Semplice', accent, accentHover: accent,
     ...pro, 
