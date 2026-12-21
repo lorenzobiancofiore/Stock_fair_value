@@ -104,23 +104,12 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSy
 .fv-reco-method{font-size:18px;font-weight:800;color:var(--text);margin-bottom:8px;}
 .fv-note{color:var(--muted);font-size:12px;line-height:1.7;margin-top:10px;}
 .fv-up{color:var(--bull);} .fv-down{color:var(--bear);}
-/* ===== Fair Value snippet esterno (html-simple) — compat ===== */
-.s-num{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;margin-bottom:6px;color:var(--accent);}
-.s-h2{font-size:22px;font-weight:800;margin:0 0 16px;line-height:1.35;}
-.card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px 18px;margin-bottom:14px;}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0;}
-.stat{text-align:center;}
-.lbl{color:var(--sub);font-size:12px;margin-bottom:6px;}
-.big{font-size:30px;font-weight:900;line-height:1.15;color:var(--text);}
-.sub{color:var(--sub);font-size:13px;margin-top:4px;}
-.ebox{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px 18px;margin:14px 0;color:var(--sub);font-size:13.5px;line-height:1.8;}
-.ebox .lbl{color:var(--accent);margin-bottom:8px;font-weight:800;}
-.rng{position:relative;height:110px;}
+/* ===== Scala "comprare → vendere" (componente ufficiale, usata dal frammento Fair Value) ===== */
+.rng{position:relative;height:110px;margin-top:24px;}
 .rng-bar{position:absolute;left:0;right:0;top:44px;height:16px;border-radius:8px;background:linear-gradient(90deg,var(--bull),var(--warn),var(--bear));}
 .rng .rl{position:absolute;top:0;font-weight:800;font-size:13px;color:var(--text);}
 .rng .rl span{font-size:15px;}
 .rng .rdot{position:absolute;top:45px;width:20px;height:20px;background:var(--accent);border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 2px var(--accent);transform:translateX(-50%);}
 .rng .rdot-l{position:absolute;top:72px;transform:translateX(-50%);white-space:nowrap;background:rgba(13,15,20,.95);border:1px solid rgba(20,184,166,.4);color:var(--accent);border-radius:6px;padding:3px 9px;font-size:12px;font-weight:700;}
-@media(max-width:640px){.g2{grid-template-columns:1fr;}}
 </style>
 
