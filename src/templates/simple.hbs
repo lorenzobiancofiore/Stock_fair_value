@@ -39,18 +39,6 @@
   <div class="p-tag">04 &middot; Quanto vale il titolo</div>
   <div class="p-h2">{{headlines.valuation}}</div>
   {{#if valuationIntro}}<p style="color:var(--sub);font-size:14px;margin-bottom:12px">{{valuationIntro}}</p>{{/if}}
-  {{#if scale}}<div class="fb">
-    <div class="rng"><div class="rng-bar"></div>
-      <div class="rl" style="left:0%"><div class="rl-n" style="color:var(--bear)">BEAR</div><div class="rl-v" style="color:var(--bear)">{{scale.bear}}</div></div>
-      <div class="rl" style="left:{{scale.basePos}}%"><div class="rl-n" style="color:var(--warn)">BASE</div><div class="rl-v" style="color:var(--warn)">{{scale.base}}</div></div>
-      <div class="rl" style="left:100%"><div class="rl-n" style="color:var(--bull)">BULL</div><div class="rl-v" style="color:var(--bull)">{{scale.bull}}</div></div>
-      <div class="rdot" style="left:{{scale.currentPos}}%"><div class="rdot-c"></div><div class="rdot-l">OGGI {{scale.current}}</div></div>
-    </div>
-    <div style="margin-top:56px;padding-top:14px;border-top:1px solid var(--border)">
-      <div class="leg"><div class="leg-dot" style="background:var(--bear)"></div><div style="color:var(--sub);font-size:13.5px;line-height:1.6"><strong style="color:var(--bear)">Bear {{scale.bear}}-{{scale.bearHigh}}:</strong> {{legends.bear}}</div></div>
-      <div class="leg"><div class="leg-dot" style="background:var(--warn)"></div><div style="color:var(--sub);font-size:13.5px;line-height:1.6"><strong style="color:var(--warn)">Base {{scale.baseLow}}-{{scale.baseHigh}}:</strong> {{legends.base}}</div></div>
-      <div class="leg"><div class="leg-dot" style="background:var(--bull)"></div><div style="color:var(--sub);font-size:13.5px;line-height:1.6"><strong style="color:var(--bull)">Bull {{scale.bullLow}}-{{scale.bullHigh}}:</strong> {{legends.bull}}</div></div>
-    </div></div>{{/if}}
   {{#if qa}}<div class="thesis" style="margin-top:14px"><div class="thesis-lbl">{{qa.question}}</div>{{qa.answer}}</div>{{/if}}
 </div>
 
