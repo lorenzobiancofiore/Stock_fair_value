@@ -151,9 +151,10 @@ function isBlobEnabled() {
   return Boolean(vercelBlob?.put && process.env.BLOB_READ_WRITE_TOKEN);
 }
 
-function otherModeUrl(ticker, mode) {
+function otherModeUrl(ticker, mode, versionId) {
   if (isBlobEnabled()) {
-    return `/api/report?ticker=${ticker.toUpperCase()}&mode=${mode}`;
+    const v = versionId ? `&version=${versionId}` : '';
+    return `/api/report?ticker=${ticker.toUpperCase()}&mode=${mode}${v}`;
   }
   const tl = normalizeTicker(ticker);
   return `${tl}-${mode}.html`;
@@ -175,7 +176,7 @@ const DEFAULT_HEADLINES = {
   growth: 'Come sta crescendo',
 };
 
-function prepareSimpleData(ticker, companyName, narrative, fvHtmlSimple, accent, fv, latestReportedQuarter) {
+function prepareSimpleData(ticker, companyName, narrative, fvHtmlSimple, accent, fv, latestReportedQuarter, versionId) {
   const tl = normalizeTicker(ticker);
   const now = new Date();
   const today = now.toLocaleDateString('it-IT', { year: 'numeric', month: 'long', day: 'numeric' });
@@ -185,7 +186,7 @@ function prepareSimpleData(ticker, companyName, narrative, fvHtmlSimple, accent,
   return {
     ticker: ticker.toUpperCase(), companyName, exchange: 'Borsa', quarter: q, date: today,
     badgePositive: toBadgeText(badges.positive), badgeNegative: toBadgeText(badges.negative), badgeMixed: toBadgeText(badges.mixed),
-    currentModeIcon: '📄', currentModeLabel: 'Semplice', otherFile: otherModeUrl(ticker, 'pro'),
+    currentModeIcon: '📄', currentModeLabel: 'Semplice', otherFile: otherModeUrl(ticker, 'pro', versionId),
     otherModeIcon: '📊', otherModeLabel: 'Pro', accent, accentHover: accent,
     growing: narrative?.simple?.growth || narrative?.simple?.growing || {}, scenarios: narrative?.simple?.scenarios || {},
     valuationIntro: narrative?.simple?.valuationIntro || '',
@@ -196,7 +197,7 @@ function prepareSimpleData(ticker, companyName, narrative, fvHtmlSimple, accent,
   };
 }
 
-function prepareProData(ticker, companyName, narrative, fvHtmlPro, accent, fv, latestReportedQuarter) {
+function prepareProData(ticker, companyName, narrative, fvHtmlPro, accent, fv, latestReportedQuarter, versionId) {
   const tl = normalizeTicker(ticker);
   const now = new Date();
   const today = now.toLocaleDateString('it-IT', { year: 'numeric', month: 'long', day: 'numeric' });
@@ -213,7 +214,7 @@ function prepareProData(ticker, companyName, narrative, fvHtmlPro, accent, fv, l
   return {
     ticker: ticker.toUpperCase(), companyName, exchange: 'Borsa', quarter: q, date: today,
     badgePositive: toBadgeText(badges.positive), badgeNegative: toBadgeText(badges.negative), badgeMixed: toBadgeText(badges.mixed),
-    currentModeIcon: '📊', currentModeLabel: 'Pro', otherFile: otherModeUrl(ticker, 'semplice'),
+    currentModeIcon: '📊', currentModeLabel: 'Pro', otherFile: otherModeUrl(ticker, 'semplice', versionId),
     otherModeIcon: '📄', otherModeLabel: 'Semplice', accent, accentHover: accent,
     ...pro, 
     kpis: filteredKpis,  // KPI filtrati
@@ -282,8 +283,8 @@ export async function generateAndSave(ticker, companyName, narrative, fvHtmlSimp
   const simpleTmpl = Handlebars.compile(simpleSrc);
   const proTmpl = Handlebars.compile(proSrc);
   
-  const simpleData = prepareSimpleData(ticker, cleanName, narrative, fvHtmlSimple, accent, fv, latestReportedQuarter);
-  const proData = prepareProData(ticker, cleanName, narrative, fvHtmlPro, accent, fv, latestReportedQuarter);
+  const simpleData = prepareSimpleData(ticker, cleanName, narrative, fvHtmlSimple, accent, fv, latestReportedQuarter, versionId);
+  const proData = prepareProData(ticker, cleanName, narrative, fvHtmlPro, accent, fv, latestReportedQuarter, versionId);
   Object.assign(simpleData, buildExecData(ticker, fv, narrative, 'simple'));
   Object.assign(proData, buildExecData(ticker, fv, narrative, 'pro'));
   
