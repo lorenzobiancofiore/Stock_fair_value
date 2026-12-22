@@ -138,6 +138,19 @@ export function prepareSupplyChain(raw) {
   };
 }
 
+// KPI operativi di settore: 4-6 numeri specifici del business, solo se
+// documentati nelle fonti (valore, periodo, confronto, fonte dichiarati).
+export function prepareSectorKpis(raw, { compact = false } = {}) {
+  const arr = Array.isArray(raw) ? raw : raw?.kpis;
+  if (!Array.isArray(arr)) return null;
+  const kpis = arr.map(x => ({
+    name: str(x?.name), value: str(x?.value), period: str(x?.period),
+    change: str(x?.change), why: str(x?.why),
+    source: SOURCE_TAGS[str(x?.source)] || '',
+  })).filter(x => x.name && x.value).slice(0, compact ? 3 : 6);
+  return kpis.length ? kpis : null;
+}
+
 export function prepareQualitative(narrative, fv, { compact = false } = {}) {
   const howRaw = narrative?.howItMakesMoney || narrative?.pro?.howItMakesMoney || null;
   const moatRaw = narrative?.moat || narrative?.pro?.moat || null;
@@ -145,6 +158,8 @@ export function prepareQualitative(narrative, fv, { compact = false } = {}) {
   const howMoney = prepareHowMoney(howRaw, fv);
   const moat = prepareMoat(moatRaw, { compact });
   const supplyChain = compact ? null : prepareSupplyChain(scRaw);
-  if (!howMoney && !moat && !supplyChain) return null;
-  return { howMoney, moat, supplyChain, compact };
+  const sectorKpis = prepareSectorKpis(
+    narrative?.sectorKpis || narrative?.pro?.sectorKpis, { compact });
+  if (!howMoney && !moat && !supplyChain && !sectorKpis) return null;
+  return { howMoney, moat, supplyChain, sectorKpis, compact };
 }

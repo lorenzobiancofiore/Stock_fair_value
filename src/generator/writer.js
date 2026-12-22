@@ -31,6 +31,8 @@ const moatPartial = await fs.readFile(new URL('../templates/shared.moat.hbs', im
 Handlebars.registerPartial('shared.moat', moatPartial);
 const supplyChainPartial = await fs.readFile(new URL('../templates/shared.supplychain.hbs', import.meta.url), 'utf-8');
 Handlebars.registerPartial('shared.supplychain', supplyChainPartial);
+const sectorKpisPartial = await fs.readFile(new URL('../templates/shared.sectorkpis.hbs', import.meta.url), 'utf-8');
+Handlebars.registerPartial('shared.sectorkpis', sectorKpisPartial);
 const fundamentalsPartial = await fs.readFile(new URL('../templates/shared.fundamentals.hbs', import.meta.url), 'utf-8');
 Handlebars.registerPartial('shared.fundamentals', fundamentalsPartial);
 
@@ -189,6 +191,7 @@ const DEFAULT_HEADLINES = {
   matrix: 'Matrice di valutazione: tutti i metodi su un asse prezzo',
   fundamentals: 'Fondamentali: i numeri che contano',
   supplychain: 'Filiera: da chi compra e a chi vende',
+  sectorkpis: 'KPI operativi: i numeri del settore',
   howmoney: 'Come fa soldi',
   moat: 'Moat: quanto è difendibile il business',
   growth: 'Come sta crescendo',

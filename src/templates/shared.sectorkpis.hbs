@@ -1,0 +1,5 @@
+{{!-- KPI operativi di settore: contesto = qual.sectorKpis --}}
+<div class="kpi-g">
+  {{#each this}}<div class="kpi"><div class="kpi-l">{{name}}{{#if period}} &middot; {{period}}{{/if}}</div><div class="kpi-v">{{value}}</div><div class="kpi-s">{{#if change}}{{change}} &middot; {{/if}}{{why}}{{#if source}} ({{source}}){{/if}}</div></div>{{/each}}
+</div>
+<p class="vm-note">KPI operativi specifici del settore, solo se documentati nelle fonti: periodo e fonte dichiarati per ciascuno.</p>
