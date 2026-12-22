@@ -62,10 +62,19 @@
   {{{fairValueHtmlSimple}}}
 </div>
 
+{{#if fundamentals}}
+<!-- 07 Fondamentali (compatta) -->
+<div class="sec" id="fundamentals">
+  <div class="p-tag">07 &middot; Fondamentali</div>
+  <div class="p-h2">{{headlines.fundamentals}}</div>
+  {{> shared.fundamentals }}
+</div>
+{{/if}}
+
 {{#if matrix}}
-<!-- 07 Valuation Matrix (compatta) -->
+<!-- 08 Valuation Matrix (compatta) -->
 <div class="sec" id="matrix">
-  <div class="p-tag">07 &middot; Quanto vale secondo tanti metodi</div>
+  <div class="p-tag">08 &middot; Quanto vale secondo tanti metodi</div>
   <div class="p-h2">{{headlines.matrix}}</div>
   {{> shared.matrix }}
 </div>

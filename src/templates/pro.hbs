@@ -2,7 +2,7 @@
 {{> shared.header }}
 <div class="wrap">
 
-<div class="toc"><a href="#exec">Sintesi</a><a href="#howmoney">Come fa soldi</a><a href="#market">Mercato</a><a href="#fin">Conti</a><a href="#qoe">Qualit&agrave; utili</a><a href="#moat">Moat</a><a href="#mix">Mix</a><a href="#news">Notizie</a><a href="#cat">Catalizzatori</a><a href="#scen">Scenari</a><a href="#val">Valutazione</a><a href="#risk">Rischi</a><a href="#thesis">Conclusione</a><a href="#fv">Fair Value</a><a href="#matrix">Matrice</a></div>
+<div class="toc"><a href="#exec">Sintesi</a><a href="#howmoney">Come fa soldi</a><a href="#market">Mercato</a><a href="#fin">Conti</a><a href="#qoe">Qualit&agrave; utili</a><a href="#moat">Moat</a><a href="#mix">Mix</a><a href="#news">Notizie</a><a href="#cat">Catalizzatori</a><a href="#scen">Scenari</a><a href="#val">Valutazione</a><a href="#risk">Rischi</a><a href="#thesis">Conclusione</a><a href="#fv">Fair Value</a><a href="#fundamentals">Fondamentali</a><a href="#matrix">Matrice</a></div>
 
 <!-- 01 Executive Summary -->
 <div class="sec" id="exec">
@@ -141,10 +141,19 @@
   {{> fairvalue }}
 </div>
 
+{{#if fundamentals}}
+<!-- 15 Fondamentali strutturati -->
+<div class="sec" id="fundamentals">
+  <div class="p-tag">15 &middot; Fondamentali</div>
+  <div class="p-h2">{{headlines.fundamentals}}</div>
+  {{> shared.fundamentals }}
+</div>
+{{/if}}
+
 {{#if matrix}}
-<!-- 15 Valuation Matrix -->
+<!-- 16 Valuation Matrix -->
 <div class="sec" id="matrix">
-  <div class="p-tag">15 &middot; Matrice di valutazione</div>
+  <div class="p-tag">16 &middot; Matrice di valutazione</div>
   <div class="p-h2">{{headlines.matrix}}</div>
   {{> shared.matrix }}
 </div>

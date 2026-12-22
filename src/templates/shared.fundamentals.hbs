@@ -1,0 +1,32 @@
+{{#if fundamentals}}
+<div class="vm">
+  <div class="kpi-g">
+    {{#each fundamentals.kpis}}<div class="kpi"><div class="kpi-l">{{label}}</div><div class="kpi-v">{{value}}</div><div class="kpi-s">{{sub}}</div></div>{{/each}}
+  </div>
+  {{#unless fundamentals.compact}}
+  <div class="vm-group"><div class="vm-gh">Ricavi e free cash flow per esercizio</div>
+    <div style="display:flex;gap:18px;align-items:flex-end;height:130px;padding:8px 4px 0">
+      {{#each fundamentals.bars}}<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px">
+        <div style="display:flex;gap:3px;align-items:flex-end;height:96px">
+          <div title="Ricavi {{revF}}" style="width:16px;height:{{revH}}%;background:#3b82f6;border-radius:2px 2px 0 0"></div>
+          <div title="FCF {{fcfF}}" style="width:16px;height:{{fcfH}}%;background:{{#if fcfNeg}}#e05252{{else}}#22c55e{{/if}};border-radius:2px 2px 0 0"></div>
+        </div>
+        <div style="font-size:11px;color:var(--sub)">{{year}}</div>
+      </div>{{/each}}
+    </div>
+    <p class="vm-note"><span style="color:#3b82f6">&#9632;</span> ricavi &middot; <span style="color:#22c55e">&#9632;</span> free cash flow (rosso se negativo). Passa il mouse sulle barre per i valori.</p>
+  </div>
+  <div class="vm-group"><div class="vm-gh">Bilancio</div>
+    {{#each fundamentals.assetsRows}}<div class="vm-row"><div class="vm-name">{{label}}</div><div class="vm-vals"><b>{{value}}</b></div></div>{{/each}}
+  </div>
+  <div class="vm-group"><div class="vm-gh">Dove va il cash flow operativo (media annua, % OCF)</div>
+    <div style="display:flex;height:18px;border-radius:4px;overflow:hidden;margin:8px 0">
+      {{#each fundamentals.stack}}<div title="{{label}} {{valueF}}" style="width:{{width}}%;background:{{color}}"></div>{{/each}}
+    </div>
+    {{#each fundamentals.useRows}}<div class="vm-row"><div class="vm-name"><span style="color:{{color}}">&#9632;</span> {{label}}</div><div class="vm-vals"><b>{{valueF}}</b></div></div>{{/each}}
+  </div>
+  {{/unless}}
+  {{#if fundamentals.verdicts}}<p class="vm-note"><b>{{#each fundamentals.verdicts}}{{this}}{{#unless @last}} &middot; {{/unless}}{{/each}}</b></p>{{/if}}
+  <p class="vm-note">Fonte: {{fundamentals.source}}, ultimo esercizio {{fundamentals.asOf}}, copertura {{fundamentals.years}} esercizi. Numeri dai bilanci, non stime.{{#each fundamentals.notes}} {{this}}.{{/each}}</p>
+</div>
+{{/if}}

@@ -5,6 +5,7 @@ import { normalizeTicker } from '../utils/ticker.js';
 import { buildExecData } from './exec.js';
 import { prepareMatrix } from './matrix.js';
 import { prepareQualitative } from './qualitative.js';
+import { prepareFundamentals } from './fundamentals.js';
 import { addVersionToManifest, generateVersionId, getGeneratedManifest } from './manifest.js';
 
 let vercelBlob = null;
@@ -28,6 +29,8 @@ const howMoneyPartial = await fs.readFile(new URL('../templates/shared.howmoney.
 Handlebars.registerPartial('shared.howmoney', howMoneyPartial);
 const moatPartial = await fs.readFile(new URL('../templates/shared.moat.hbs', import.meta.url), 'utf-8');
 Handlebars.registerPartial('shared.moat', moatPartial);
+const fundamentalsPartial = await fs.readFile(new URL('../templates/shared.fundamentals.hbs', import.meta.url), 'utf-8');
+Handlebars.registerPartial('shared.fundamentals', fundamentalsPartial);
 
 // ===== Fair Value: formattazione e confronto metodi =====
 function fvMoney(v, cur) {
@@ -182,6 +185,7 @@ const DEFAULT_HEADLINES = {
   conclusion: 'Conclusione',
   fairvalue: 'Fair value secondo il modello',
   matrix: 'Matrice di valutazione: tutti i metodi su un asse prezzo',
+  fundamentals: 'Fondamentali: i numeri che contano',
   howmoney: 'Come fa soldi',
   moat: 'Moat: quanto è difendibile il business',
   growth: 'Come sta crescendo',
@@ -206,6 +210,7 @@ function prepareSimpleData(ticker, companyName, narrative, fvHtmlSimple, accent,
     headlines: { ...DEFAULT_HEADLINES, ...(narrative?.simple?.headlines || {}) },
     fvDisplay: computeFvDisplay(fv),
     matrix: prepareMatrix(fv, { compact: true }),
+    fundamentals: prepareFundamentals(fv, { compact: true }),
     qual: prepareQualitative(narrative, fv, { compact: true }),
   };
 }
@@ -235,6 +240,7 @@ function prepareProData(ticker, companyName, narrative, fvHtmlPro, accent, fv, l
     fairValueHtmlPro: fvHtmlPro,
     fvDisplay: computeFvDisplay(fv),
     matrix: prepareMatrix(fv),
+    fundamentals: prepareFundamentals(fv),
     qual: prepareQualitative(narrative, fv),
   };
 }
