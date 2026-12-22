@@ -1,0 +1,11 @@
+{{#if altData}}
+<div class="kpi-g">
+  <div class="kpi"><div class="kpi-l">Insider netti 6 mesi</div><div class="kpi-v">{{altData.netInsider}}</div><div class="kpi-s">azioni &middot; acquisti {{altData.purchases}} / vendite {{altData.sales}}</div></div>
+  <div class="kpi"><div class="kpi-l">Short interest</div><div class="kpi-v">{{altData.shortPct}}</div><div class="kpi-s">del flottante &middot; {{altData.shortDays}} giorni per coprire</div></div>
+  <div class="kpi"><div class="kpi-l">Azionariato</div><div class="kpi-v">{{altData.heldInstitutions}}</div><div class="kpi-s">istituzionali &middot; insider {{altData.heldInsiders}}</div></div>
+</div>
+{{#if altData.recent}}<div class="vm-group"><div class="vm-gh">Ultime operazioni insider</div>
+{{#each altData.recent}}<div class="vm-row"><div class="vm-name">{{date}} &middot; <b>{{insider}}</b> ({{position}})<div class="vm-note">{{text}}</div></div><div class="vm-vals">{{shares}} azioni</div></div>{{/each}}
+</div>{{/if}}
+<p class="vm-note">Fonte: Yahoo Finance / SEC Form 4. Le vendite insider includono piani programmati e stock award: segnale debole da solo, conta il saldo netto.</p>
+{{/if}}

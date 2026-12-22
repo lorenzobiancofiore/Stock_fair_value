@@ -7,6 +7,7 @@ import { prepareMatrix } from './matrix.js';
 import { prepareQualitative } from './qualitative.js';
 import { prepareFundamentals } from './fundamentals.js';
 import { prepareEarnings } from './earnings.js';
+import { prepareAltData } from './altdata.js';
 import { addVersionToManifest, generateVersionId, getGeneratedManifest } from './manifest.js';
 
 let vercelBlob = null;
@@ -36,6 +37,8 @@ const sectorKpisPartial = await fs.readFile(new URL('../templates/shared.sectork
 Handlebars.registerPartial('shared.sectorkpis', sectorKpisPartial);
 const earningsPartial = await fs.readFile(new URL('../templates/shared.earnings.hbs', import.meta.url), 'utf-8');
 Handlebars.registerPartial('shared.earnings', earningsPartial);
+const altDataPartial = await fs.readFile(new URL('../templates/shared.altdata.hbs', import.meta.url), 'utf-8');
+Handlebars.registerPartial('shared.altdata', altDataPartial);
 const fundamentalsPartial = await fs.readFile(new URL('../templates/shared.fundamentals.hbs', import.meta.url), 'utf-8');
 Handlebars.registerPartial('shared.fundamentals', fundamentalsPartial);
 
@@ -196,6 +199,7 @@ const DEFAULT_HEADLINES = {
   supplychain: 'Filiera: da chi compra e a chi vende',
   sectorkpis: 'KPI operativi: i numeri del settore',
   earnings: 'Earnings e analisti: attese vs realtà',
+  altdata: 'Alternative data: insider e short interest',
   howmoney: 'Come fa soldi',
   moat: 'Moat: quanto è difendibile il business',
   growth: 'Come sta crescendo',
@@ -253,6 +257,7 @@ function prepareProData(ticker, companyName, narrative, fvHtmlPro, accent, fv, l
     matrix: prepareMatrix(fv),
     fundamentals: prepareFundamentals(fv),
     earnings: prepareEarnings(fv),
+    altData: prepareAltData(fv),
     qual: prepareQualitative(narrative, fv),
   };
 }
