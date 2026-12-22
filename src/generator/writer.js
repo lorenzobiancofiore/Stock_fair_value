@@ -244,6 +244,8 @@ function prepareProData(ticker, companyName, narrative, fvHtmlPro, accent, fv, l
     k && k.value != null && String(k.value).trim() !== '' && String(k.value) !== 'N/D'
   );
   
+  const qual = prepareQualitative(narrative, fv);
+  const earnings = prepareEarnings(fv);
   return {
     ticker: ticker.toUpperCase(), companyName, exchange: 'Borsa', quarter: q, date: today,
     badgePositive: toBadgeText(badges.positive), badgeNegative: toBadgeText(badges.negative), badgeMixed: toBadgeText(badges.mixed),
@@ -256,9 +258,15 @@ function prepareProData(ticker, companyName, narrative, fvHtmlPro, accent, fv, l
     fvDisplay: computeFvDisplay(fv),
     matrix: prepareMatrix(fv),
     fundamentals: prepareFundamentals(fv),
-    earnings: prepareEarnings(fv),
+    earnings,
     altData: prepareAltData(fv),
-    qual: prepareQualitative(narrative, fv),
+    qual,
+    // Flag per le sezioni fuse (13 sezioni): la sezione compare se
+    // almeno uno dei suoi blocchi e' presente.
+    showHowMoney: Boolean(qual?.howMoney || pro.mixCards?.length),
+    showFin: Boolean(pro.finTable || pro.qoe),
+    showMarketEarnings: Boolean(pro.marketCards?.length || earnings),
+    showNewsCatRisk: Boolean(pro.news?.length || pro.catalysts?.length || pro.risks?.length),
   };
 }
 

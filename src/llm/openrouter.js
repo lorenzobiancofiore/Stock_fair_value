@@ -299,6 +299,7 @@ pro.valTable: {headers[], rows[[]], factBlocks[]}
 pro.risks[].{severity,title,text,borderColor,bgColor,textColor} - ALMENO 4 rischi
 pro.finalThesis: {label,text,works[],worries[],verdict,pills[].{label,bg,border}} - works/worries almeno 4 ciascuno
 
+REGOLA ANTI-RIPETIZIONE (IMPORTANTE): ogni numero o concetto chiave va detto UNA volta, nella sua sezione; nelle altre sezioni solo un richiamo breve senza ridettagliare cifre e argomenti. In particolare: fair value, prezzo e multipli si citano in sintesi e valutazione, non in ogni sezione; target e raccomandazione analisti solo in sintesi e mercato/earnings; ricavi e quote per segmento solo in come fa soldi e KPI di settore (mixCards: solo quote/margini non gia' detti, niente duplicati); rischi dettagliati solo nella sezione rischi, altrove al massimo un cenno; la tesi di fondo si enuncia in sintesi e si riprende in conclusione, senza ripeterla in ogni sezione.
 REGOLE DI DETTAGLIO (IMPORTANTE): scrivi testi LUNGHI e ricchi, non sintetici. Rispetta i minimi indicati per ogni array. Analitico, concreto, mai vago. Separa Fatto/Neutra/Bullish/Valutazione. Non inventare dati. Usa virgole decimali.`;
 
   const messages = [
