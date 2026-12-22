@@ -29,6 +29,8 @@ const howMoneyPartial = await fs.readFile(new URL('../templates/shared.howmoney.
 Handlebars.registerPartial('shared.howmoney', howMoneyPartial);
 const moatPartial = await fs.readFile(new URL('../templates/shared.moat.hbs', import.meta.url), 'utf-8');
 Handlebars.registerPartial('shared.moat', moatPartial);
+const supplyChainPartial = await fs.readFile(new URL('../templates/shared.supplychain.hbs', import.meta.url), 'utf-8');
+Handlebars.registerPartial('shared.supplychain', supplyChainPartial);
 const fundamentalsPartial = await fs.readFile(new URL('../templates/shared.fundamentals.hbs', import.meta.url), 'utf-8');
 Handlebars.registerPartial('shared.fundamentals', fundamentalsPartial);
 
@@ -186,6 +188,7 @@ const DEFAULT_HEADLINES = {
   fairvalue: 'Fair value secondo il modello',
   matrix: 'Matrice di valutazione: tutti i metodi su un asse prezzo',
   fundamentals: 'Fondamentali: i numeri che contano',
+  supplychain: 'Filiera: da chi compra e a chi vende',
   howmoney: 'Come fa soldi',
   moat: 'Moat: quanto è difendibile il business',
   growth: 'Come sta crescendo',

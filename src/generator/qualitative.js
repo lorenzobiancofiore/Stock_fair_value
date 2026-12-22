@@ -111,11 +111,40 @@ function prepareMoat(raw, { compact = false } = {}) {
   };
 }
 
+// Supply chain stile Stoq: fornitori -> azienda -> clienti, ogni relazione
+// con fonte dichiarata. Solo relazioni presenti nelle fonti: se l'LLM non
+// fornisce nulla di utilizzabile, sezione omessa (niente nomi inventati).
+const SOURCE_TAGS = {
+  filing: 'Filing', press: 'Stampa', company: 'Azienda', estimate: 'Stima',
+};
+export function prepareSupplyChain(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const clean = (arr) => (Array.isArray(arr) ? arr : [])
+    .map(x => ({
+      name: str(x?.name), role: str(x?.role),
+      source: SOURCE_TAGS[str(x?.source)] || '',
+      note: str(x?.note),
+    }))
+    .filter(x => x.name)
+    .slice(0, 6);
+  const suppliers = clean(raw.suppliers);
+  const customers = clean(raw.customers);
+  if (!suppliers.length && !customers.length) return null;
+  return {
+    suppliers, customers,
+    concentration: str(raw.concentration),
+    risks: (Array.isArray(raw.risks) ? raw.risks : []).map(str).filter(Boolean).slice(0, 4),
+    sourceNote: str(raw.sourceNote),
+  };
+}
+
 export function prepareQualitative(narrative, fv, { compact = false } = {}) {
   const howRaw = narrative?.howItMakesMoney || narrative?.pro?.howItMakesMoney || null;
   const moatRaw = narrative?.moat || narrative?.pro?.moat || null;
+  const scRaw = narrative?.supplyChain || narrative?.pro?.supplyChain || null;
   const howMoney = prepareHowMoney(howRaw, fv);
   const moat = prepareMoat(moatRaw, { compact });
-  if (!howMoney && !moat) return null;
-  return { howMoney, moat, compact };
+  const supplyChain = compact ? null : prepareSupplyChain(scRaw);
+  if (!howMoney && !moat && !supplyChain) return null;
+  return { howMoney, moat, supplyChain, compact };
 }

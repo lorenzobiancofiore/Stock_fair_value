@@ -1,0 +1,16 @@
+{{!-- Supply chain: contesto = qual.supplyChain --}}
+<div style="display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:start">
+  <div>
+    <div class="vm-gh">Fornitori chiave</div>
+    {{#each suppliers}}<div class="vm-row"><div class="vm-name"><b>{{name}}</b>{{#if role}}<div class="vm-note">{{role}}{{#if note}} &middot; {{note}}{{/if}}</div>{{/if}}</div>{{#if source}}<span class="badge bm">{{source}}</span>{{/if}}</div>{{else}}<p class="vm-note">Non dichiarati nelle fonti consultate.</p>{{/each}}
+  </div>
+  <div style="align-self:center;font-size:20px;color:var(--sub)">&#8594;</div>
+  <div>
+    <div class="vm-gh">Clienti chiave</div>
+    {{#each customers}}<div class="vm-row"><div class="vm-name"><b>{{name}}</b>{{#if role}}<div class="vm-note">{{role}}{{#if note}} &middot; {{note}}{{/if}}</div>{{/if}}</div>{{#if source}}<span class="badge bm">{{source}}</span>{{/if}}</div>{{else}}<p class="vm-note">Non dichiarati nelle fonti consultate.</p>{{/each}}
+  </div>
+</div>
+{{#if concentration}}<p class="vm-note"><b>Concentrazione:</b> {{concentration}}</p>{{/if}}
+{{#if risks}}<div class="vm-gh">Rischi di filiera</div>
+{{#each risks}}<p class="vm-note">&middot; {{this}}</p>{{/each}}{{/if}}
+{{#if sourceNote}}<p class="vm-note">{{sourceNote}}</p>{{/if}}
