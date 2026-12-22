@@ -192,7 +192,8 @@ function buildStaticVersion(staticReport) {
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Cache-Control', 'no-store');
+  // Cache browser 60s (private: c'e' il login); ?fresh=1 la salta.
+  res.setHeader('Cache-Control', req.query?.fresh ? 'no-store' : 'private, max-age=60');
 
   try {
     // 1. Report statici (stocks.json nella cartella public/)
@@ -222,7 +223,7 @@ export default async function handler(req, res) {
     let generatedManifest = {};
     try {
       const { getGeneratedManifest } = await import('../src/generator/manifest.js');
-      generatedManifest = await getGeneratedManifest();
+      generatedManifest = await getGeneratedManifest(Boolean(req.query?.fresh));
     } catch (e) {
       console.warn('manifest non disponibile:', e.message);
     }

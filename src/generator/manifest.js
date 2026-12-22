@@ -64,7 +64,21 @@ function formatVersionDisplay(versionId) {
  * Legge il manifest dei report generati (da Blob o da disco locale)
  * Restituisce un oggetto con i ticker come chiavi e array di versioni come valori
  */
-export async function getGeneratedManifest() {
+// Cache in memoria (10 min): ogni lettura fa una list() sul Blob
+// (Advanced Operation); aperture ravvicinate della home non devono
+// ripeterla. force=true dopo una nuova analisi.
+let manifestCache = { at: 0, value: null };
+export async function getGeneratedManifest(force = false) {
+  if (!force && manifestCache.value &&
+      Date.now() - manifestCache.at < 10 * 60000) {
+    return manifestCache.value;
+  }
+  const value = await readGeneratedManifest();
+  manifestCache = { at: Date.now(), value };
+  return value;
+}
+
+async function readGeneratedManifest() {
   // Legge il manifest raw (array = vecchio formato, oggetto = nuovo formato)
   let rawManifest = null;
   

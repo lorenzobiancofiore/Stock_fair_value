@@ -442,12 +442,12 @@
 </div>
 
 <script>
-  async function loadStocks() {
+  async function loadStocks(fresh = false) {
     try {
       let stocks;
       try {
         // Prova prima l'API dinamica (include i report generati su Blob)
-        const res = await fetch('/api/reports');
+        const res = await fetch(fresh ? '/api/reports?fresh=1' : '/api/reports');
         if (!res.ok) throw new Error('API reports non disponibile');
         stocks = await res.json();
       } catch (_) {
@@ -704,7 +704,7 @@
         `;
 
         // Ricarica la griglia per mostrare la nuova versione
-        setTimeout(() => { loadStocks(); }, 1500);
+        setTimeout(() => { loadStocks(true); }, 1500);
       } else {
         status.className = 'analyze-status error';
         status.innerHTML = `<strong>\u274C Analisi fallita:</strong> ${data.error || 'errore sconosciuto'}.<br><span style="font-size:13px;color:var(--sub)">Verifica che il ticker e la borsa siano corretti.</span>`;
