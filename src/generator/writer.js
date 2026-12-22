@@ -6,6 +6,7 @@ import { buildExecData } from './exec.js';
 import { prepareMatrix } from './matrix.js';
 import { prepareQualitative } from './qualitative.js';
 import { prepareFundamentals } from './fundamentals.js';
+import { prepareEarnings } from './earnings.js';
 import { addVersionToManifest, generateVersionId, getGeneratedManifest } from './manifest.js';
 
 let vercelBlob = null;
@@ -33,6 +34,8 @@ const supplyChainPartial = await fs.readFile(new URL('../templates/shared.supply
 Handlebars.registerPartial('shared.supplychain', supplyChainPartial);
 const sectorKpisPartial = await fs.readFile(new URL('../templates/shared.sectorkpis.hbs', import.meta.url), 'utf-8');
 Handlebars.registerPartial('shared.sectorkpis', sectorKpisPartial);
+const earningsPartial = await fs.readFile(new URL('../templates/shared.earnings.hbs', import.meta.url), 'utf-8');
+Handlebars.registerPartial('shared.earnings', earningsPartial);
 const fundamentalsPartial = await fs.readFile(new URL('../templates/shared.fundamentals.hbs', import.meta.url), 'utf-8');
 Handlebars.registerPartial('shared.fundamentals', fundamentalsPartial);
 
@@ -192,6 +195,7 @@ const DEFAULT_HEADLINES = {
   fundamentals: 'Fondamentali: i numeri che contano',
   supplychain: 'Filiera: da chi compra e a chi vende',
   sectorkpis: 'KPI operativi: i numeri del settore',
+  earnings: 'Earnings e analisti: attese vs realtà',
   howmoney: 'Come fa soldi',
   moat: 'Moat: quanto è difendibile il business',
   growth: 'Come sta crescendo',
@@ -217,6 +221,7 @@ function prepareSimpleData(ticker, companyName, narrative, fvHtmlSimple, accent,
     fvDisplay: computeFvDisplay(fv),
     matrix: prepareMatrix(fv, { compact: true }),
     fundamentals: prepareFundamentals(fv, { compact: true }),
+    earnings: prepareEarnings(fv, { compact: true }),
     qual: prepareQualitative(narrative, fv, { compact: true }),
   };
 }
@@ -247,6 +252,7 @@ function prepareProData(ticker, companyName, narrative, fvHtmlPro, accent, fv, l
     fvDisplay: computeFvDisplay(fv),
     matrix: prepareMatrix(fv),
     fundamentals: prepareFundamentals(fv),
+    earnings: prepareEarnings(fv),
     qual: prepareQualitative(narrative, fv),
   };
 }

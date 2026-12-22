@@ -1,0 +1,14 @@
+{{#if earnings}}
+<div class="kpi-g">
+  <div class="kpi"><div class="kpi-l">Target medio analisti</div><div class="kpi-v">{{earnings.targetMean}}</div><div class="kpi-s">{{earnings.targetDev}} &middot; range {{earnings.targetLow}}&ndash;{{earnings.targetHigh}}</div></div>
+  <div class="kpi"><div class="kpi-l">Raccomandazione</div><div class="kpi-v">{{earnings.recommendation}}</div><div class="kpi-s">{{earnings.analysts}} analisti</div></div>
+  <div class="kpi"><div class="kpi-l">Prossimi utili</div><div class="kpi-v">{{earnings.nextDate}}</div><div class="kpi-s">EPS atteso {{earnings.nextEps}}</div></div>
+</div>
+{{#unless earnings.compact}}
+{{#if earnings.quarters}}<div class="vm-group"><div class="vm-gh">EPS atteso vs effettivo (battute {{earnings.beats}}/{{earnings.quartersCount}})</div>
+{{#each earnings.quarters}}<div class="vm-row"><div class="vm-name">{{quarter}}</div><div class="vm-vals">atteso {{estimate}} &middot; effettivo <b>{{actual}}</b></div><span class="badge {{#if beat}}bp{{else}}bn{{/if}}">{{surprise}}</span></div>{{/each}}
+</div>{{/if}}
+{{#if earnings.revisions}}<p class="vm-note"><b>Revisioni stime EPS:</b> {{earnings.revisions}}.</p>{{/if}}
+{{/unless}}
+<p class="vm-note">Fonte: Yahoo Finance. Target e raccomandazioni sono opinioni di terzi, non previsioni.</p>
+{{/if}}

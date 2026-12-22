@@ -72,10 +72,19 @@
 </div>
 {{/if}}
 
+{{#if earnings}}
+<!-- 08 Earnings (compatta) -->
+<div class="sec" id="earnings">
+  <div class="p-tag">08 &middot; Earnings e analisti</div>
+  <div class="p-h2">{{headlines.earnings}}</div>
+  {{> shared.earnings }}
+</div>
+{{/if}}
+
 {{#if matrix}}
 <!-- 08 Valuation Matrix (compatta) -->
 <div class="sec" id="matrix">
-  <div class="p-tag">08 &middot; Quanto vale secondo tanti metodi</div>
+  <div class="p-tag">09 &middot; Quanto vale secondo tanti metodi</div>
   <div class="p-h2">{{headlines.matrix}}</div>
   {{> shared.matrix }}
 </div>
