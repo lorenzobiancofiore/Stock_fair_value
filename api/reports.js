@@ -48,10 +48,18 @@ async function checkReportExists(report) {
   if (!simplePath && !proPath) return false;
 
   if (useBlob()) {
-    // Su Vercel Blob: lista i blob con prefisso della cartella
+    // UNA sola list() per tutti i report statici, in cache 10 min:
+    // prima era una list() per report (15 Advanced Operations a ogni
+    // apertura della home: era la voce principale del consumo Blob).
     try {
-      const { blobs } = await vercelBlob.list({ prefix: folder + '/' });
-      return blobs.length > 0;
+      globalThis.__blobFoldersCache ||= { at: 0, folders: null };
+      const c = globalThis.__blobFoldersCache;
+      if (!c.folders || Date.now() - c.at > 10 * 60000) {
+        const { blobs } = await vercelBlob.list({ limit: 1000 });
+        c.folders = new Set(blobs.map(b => b.pathname.split('/')[0]));
+        c.at = Date.now();
+      }
+      return c.folders.has(folder);
     } catch (e) {
       console.warn(`checkReportExists blob error for ${folder}:`, e.message);
       return false;
