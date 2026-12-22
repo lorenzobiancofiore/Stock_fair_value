@@ -111,5 +111,35 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSy
 .rng .rl span{font-size:15px;}
 .rng .rdot{position:absolute;top:45px;width:20px;height:20px;background:var(--accent);border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 2px var(--accent);transform:translateX(-50%);}
 .rng .rdot-l{position:absolute;top:72px;transform:translateX(-50%);white-space:nowrap;background:rgba(13,15,20,.95);border:1px solid rgba(20,184,166,.4);color:var(--accent);border-radius:6px;padding:3px 9px;font-size:12px;font-weight:700;}
+
+/* ===== Valuation matrix ===== */
+.vm-note{color:var(--muted);font-size:12px;line-height:1.7;margin:10px 0;}
+.vm-group{margin:18px 0;}
+.vm-gh{color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;margin-bottom:8px;}
+.vm-count{color:var(--muted);font-weight:600;text-transform:none;letter-spacing:0;}
+.vm-row{display:grid;grid-template-columns:180px 1fr 190px 150px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;}
+.vm-row:last-child{border-bottom:none;}
+.vm-name{font-weight:600;line-height:1.35;}
+.vm-det{font-weight:400;color:var(--sub);font-size:12px;margin-top:2px;}
+.vm-det summary{cursor:pointer;color:var(--muted);font-size:11px;}
+.vm-track{position:relative;height:22px;background:rgba(255,255,255,.03);border-radius:5px;min-width:0;}
+.vm-price{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--text);opacity:.85;transform:translateX(-50%);z-index:3;}
+.vm-bar{position:absolute;top:6px;height:10px;border-radius:5px;min-width:3px;}
+.vm-bar.bp{background:rgba(0,200,150,.55);} .vm-bar.bm{background:rgba(245,166,35,.55);} .vm-bar.bn{background:rgba(224,82,82,.55);}
+.vm-mid{position:absolute;top:3px;width:3px;height:16px;background:var(--text);border-radius:2px;transform:translateX(-50%);z-index:2;}
+.vm-point{position:absolute;top:6px;width:10px;height:10px;background:var(--accent);transform:translateX(-50%) rotate(45deg);z-index:2;}
+.vm-arrow{position:absolute;top:-4px;font-size:12px;color:var(--sub);}
+.vm-arrow-l{left:-2px;} .vm-arrow-r{right:-2px;}
+.vm-track-pct{display:flex;align-items:center;padding:0 8px;}
+.vm-pctval{color:var(--sub);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.vm-vals{font-family:'SF Mono',Consolas,monospace;font-size:12px;color:var(--sub);white-space:nowrap;}
+.vm-vals b{color:var(--text);}
+.vm-badge{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.vm-dev{font-family:'SF Mono',Consolas,monospace;font-size:12px;color:var(--sub);}
+.vm-na{margin:16px 0;font-size:13px;color:var(--sub);}
+.vm-na summary{cursor:pointer;font-weight:700;color:var(--text);}
+.vm-na-row{padding:6px 0;border-bottom:1px solid var(--border);}
+@media(max-width:640px){.vm-row{grid-template-columns:1fr auto;grid-template-areas:"name badge" "track track" "vals vals";row-gap:4px;}
+.vm-name{grid-area:name;} .vm-badge{grid-area:badge;} .vm-track{grid-area:track;} .vm-vals{grid-area:vals;}}
 </style>
 

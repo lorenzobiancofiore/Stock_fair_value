@@ -1,0 +1,41 @@
+{{#if matrix}}
+<div class="vm">
+  <div class="kpi-g">
+    <div class="kpi"><div class="kpi-l">Prezzo oggi</div><div class="kpi-v">{{matrix.priceF}}</div><div class="kpi-s">linea verticale nelle barre</div></div>
+    <div class="kpi hi"><div class="kpi-l">Valore centrale dei metodi</div><div class="kpi-v">{{matrix.middleF}}</div><div class="kpi-s">{{matrix.middleDeviation}} vs prezzo &middot; mediana delle mediane di gruppo</div></div>
+    <div class="kpi"><div class="kpi-l">Giudizi dei metodi</div><div class="kpi-v"><span class="fv-up">{{matrix.countsUnder}}</span> / <span style="color:var(--warn)">{{matrix.countsFair}}</span> / <span class="fv-down">{{matrix.countsOver}}</span></div><div class="kpi-s">sottovalutata / fair / sopravvalutata</div></div>
+  </div>
+  {{#unless matrix.compact}}<p class="vm-note">Ogni metodo di valutazione &egrave; una barra low&ndash;high sullo stesso asse prezzo ({{matrix.axisMinF}} &ndash; {{matrix.axisMaxF}}, asse tagliato agli outlier: freccia = valore oltre scala), tacca sul valore centrale. Pi&ugrave; basso: {{matrix.lowest}} &middot; Pi&ugrave; alto: {{matrix.highest}}. I due DCF del modello (Buffett e Two-Stage) sono anche righe della matrice, nel gruppo cash flow.</p>{{/unless}}
+  {{#if matrix.compact}}
+    <div class="vm-group"><div class="vm-gh">Mediana per gruppo di metodi</div>
+    {{#each matrix.medianRows}}<div class="vm-row"><div class="vm-name">{{label}}</div><div class="vm-track"><div class="vm-price" style="left:{{../matrix.pricePos}}%"></div><div class="vm-point" style="left:{{midPos}}%"></div></div><div class="vm-vals">{{midF}}</div></div>{{/each}}
+    </div>
+    <p class="vm-note">Dettaglio dei {{matrix.countsUnder}}&ndash;{{matrix.countsFair}}&ndash;{{matrix.countsOver}} metodi nella versione Pro.</p>
+  {{else}}
+    {{#each matrix.groups}}
+    <div class="vm-group">
+      <div class="vm-gh">{{label}} <span class="vm-count">{{count}} metodi</span>{{#if isFloor}}<span class="vm-count">&middot; cosa resterebbe, non quanto vale: esclusi dalla sintesi</span>{{/if}}</div>
+      {{#each methods}}
+      <div class="vm-row">
+        <div class="vm-name">{{name}}{{#if inputs}}<details class="vm-det"><summary>come si calcola</summary><div>{{inputs}}</div></details>{{/if}}</div>
+        {{#if isPercent}}
+        <div class="vm-track vm-track-pct"><span class="vm-pctval">crescita implicita {{percentValue}}</span></div>
+        <div class="vm-vals">{{percentValue}}</div>
+        {{else}}
+        <div class="vm-track"><div class="vm-price" style="left:{{../../matrix.pricePos}}%"></div>{{#if point}}<div class="vm-point" style="left:{{midPos}}%"></div>{{else}}<div class="vm-bar vm-{{verdictClass}}" style="left:{{barLeft}}%;width:{{barWidth}}%">{{#if clipLeft}}<span class="vm-arrow vm-arrow-l">&larr;</span>{{/if}}{{#if clipRight}}<span class="vm-arrow vm-arrow-r">&rarr;</span>{{/if}}</div><div class="vm-mid" style="left:{{midPos}}%"></div>{{/if}}</div>
+        <div class="vm-vals">{{lowF}} / <b>{{midF}}</b> / {{highF}}</div>
+        {{/if}}
+        <div class="vm-badge"><span class="badge {{verdictClass}}">{{verdictLabel}}</span>{{#if deviation}}<span class="vm-dev">{{deviation}}</span>{{/if}}</div>
+      </div>
+      {{/each}}
+    </div>
+    {{/each}}
+    {{#if matrix.notApplicable}}
+    <details class="vm-na"><summary>Metodi non applicabili ({{matrix.notApplicable.length}})</summary>
+      {{#each matrix.notApplicable}}<div class="vm-na-row"><b>{{name}}</b> &mdash; <span>{{reason}}</span></div>{{/each}}
+    </details>
+    {{/if}}
+    {{#if matrix.note}}<p class="vm-note">{{matrix.note}}</p>{{/if}}
+  {{/if}}
+</div>
+{{/if}}

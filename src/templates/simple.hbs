@@ -50,6 +50,15 @@
   {{{fairValueHtmlSimple}}}
 </div>
 
+{{#if matrix}}
+<!-- 06 Valuation Matrix (compatta) -->
+<div class="sec" id="matrix">
+  <div class="p-tag">06 &middot; Quanto vale secondo tanti metodi</div>
+  <div class="p-h2">{{headlines.matrix}}</div>
+  {{> shared.matrix }}
+</div>
+{{/if}}
+
 <div class="disc">Disclaimer: contenuto informativo basato su fonti pubbliche al {{date}}. Non &egrave; consulenza finanziaria.</div>
 </div>
 {{> shared.chart }}

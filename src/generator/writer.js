@@ -3,6 +3,7 @@ import path from 'path';
 import Handlebars from 'handlebars';
 import { normalizeTicker } from '../utils/ticker.js';
 import { buildExecData } from './exec.js';
+import { prepareMatrix } from './matrix.js';
 import { addVersionToManifest, generateVersionId, getGeneratedManifest } from './manifest.js';
 
 let vercelBlob = null;
@@ -20,6 +21,8 @@ const chartPartial = await fs.readFile(new URL('../templates/shared.chart.hbs', 
 Handlebars.registerPartial('shared.chart', chartPartial);
 const fairvaluePartial = await fs.readFile(new URL('../templates/fairvalue.hbs', import.meta.url), 'utf-8');
 Handlebars.registerPartial('fairvalue', fairvaluePartial);
+const matrixPartial = await fs.readFile(new URL('../templates/shared.matrix.hbs', import.meta.url), 'utf-8');
+Handlebars.registerPartial('shared.matrix', matrixPartial);
 
 // ===== Fair Value: formattazione e confronto metodi =====
 function fvMoney(v, cur) {
@@ -173,6 +176,7 @@ const DEFAULT_HEADLINES = {
   risks: 'Rischi principali',
   conclusion: 'Conclusione',
   fairvalue: 'Fair value secondo il modello',
+  matrix: 'Matrice di valutazione: tutti i metodi su un asse prezzo',
   growth: 'Come sta crescendo',
 };
 
@@ -194,6 +198,7 @@ function prepareSimpleData(ticker, companyName, narrative, fvHtmlSimple, accent,
     qa: narrative?.simple?.qa || null, fairValueHtmlSimple: fvHtmlSimple,
     headlines: { ...DEFAULT_HEADLINES, ...(narrative?.simple?.headlines || {}) },
     fvDisplay: computeFvDisplay(fv),
+    matrix: prepareMatrix(fv, { compact: true }),
   };
 }
 
@@ -221,6 +226,7 @@ function prepareProData(ticker, companyName, narrative, fvHtmlPro, accent, fv, l
     headlines: { ...DEFAULT_HEADLINES, ...(pro.headlines || {}) },
     fairValueHtmlPro: fvHtmlPro,
     fvDisplay: computeFvDisplay(fv),
+    matrix: prepareMatrix(fv),
   };
 }
 

@@ -2,7 +2,7 @@
 {{> shared.header }}
 <div class="wrap">
 
-<div class="toc"><a href="#exec">Sintesi</a><a href="#market">Mercato</a><a href="#fin">Conti</a><a href="#qoe">Qualit&agrave; utili</a><a href="#mix">Mix</a><a href="#news">Notizie</a><a href="#cat">Catalizzatori</a><a href="#scen">Scenari</a><a href="#val">Valutazione</a><a href="#risk">Rischi</a><a href="#thesis">Conclusione</a><a href="#fv">Fair Value</a></div>
+<div class="toc"><a href="#exec">Sintesi</a><a href="#market">Mercato</a><a href="#fin">Conti</a><a href="#qoe">Qualit&agrave; utili</a><a href="#mix">Mix</a><a href="#news">Notizie</a><a href="#cat">Catalizzatori</a><a href="#scen">Scenari</a><a href="#val">Valutazione</a><a href="#risk">Rischi</a><a href="#thesis">Conclusione</a><a href="#fv">Fair Value</a><a href="#matrix">Matrice</a></div>
 
 <!-- 01 Executive Summary -->
 <div class="sec" id="exec">
@@ -120,6 +120,15 @@
   <div class="p-h2">{{headlines.fairvalue}}</div>
   {{> fairvalue }}
 </div>
+
+{{#if matrix}}
+<!-- 13 Valuation Matrix -->
+<div class="sec" id="matrix">
+  <div class="p-tag">13 &middot; Matrice di valutazione</div>
+  <div class="p-h2">{{headlines.matrix}}</div>
+  {{> shared.matrix }}
+</div>
+{{/if}}
 
 <div class="disc">Disclaimer: contenuto informativo basato su fonti pubbliche al {{date}}. Non &egrave; consulenza finanziaria.</div>
 </div>
