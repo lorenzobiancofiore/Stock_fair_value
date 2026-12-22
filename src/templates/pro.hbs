@@ -2,7 +2,7 @@
 {{> shared.header }}
 <div class="wrap">
 
-<div class="toc"><a href="#exec">Sintesi</a><a href="#market">Mercato</a><a href="#fin">Conti</a><a href="#qoe">Qualit&agrave; utili</a><a href="#mix">Mix</a><a href="#news">Notizie</a><a href="#cat">Catalizzatori</a><a href="#scen">Scenari</a><a href="#val">Valutazione</a><a href="#risk">Rischi</a><a href="#thesis">Conclusione</a><a href="#fv">Fair Value</a><a href="#matrix">Matrice</a></div>
+<div class="toc"><a href="#exec">Sintesi</a><a href="#howmoney">Come fa soldi</a><a href="#market">Mercato</a><a href="#fin">Conti</a><a href="#qoe">Qualit&agrave; utili</a><a href="#moat">Moat</a><a href="#mix">Mix</a><a href="#news">Notizie</a><a href="#cat">Catalizzatori</a><a href="#scen">Scenari</a><a href="#val">Valutazione</a><a href="#risk">Rischi</a><a href="#thesis">Conclusione</a><a href="#fv">Fair Value</a><a href="#matrix">Matrice</a></div>
 
 <!-- 01 Executive Summary -->
 <div class="sec" id="exec">
@@ -16,66 +16,86 @@
   {{#if verdictLine}}<p style="color:var(--sub);font-size:14px;line-height:1.8"><strong style="color:var(--text)">Verdetto:</strong> {{verdictLine}}</p>{{/if}}
 </div>
 
-<!-- 02 Market Snapshot -->
+
+{{#if qual.howMoney}}
+<!-- 02 Come fa soldi -->
+<div class="sec" id="howmoney">
+  <div class="p-tag">02 &middot; Come fa soldi</div>
+  <div class="p-h2">{{headlines.howmoney}}</div>
+  {{> shared.howmoney qual.howMoney}}
+</div>
+{{/if}}
+
+<!-- 03 Market Snapshot -->
 {{#if marketCards}}
 <div class="sec" id="market">
-  <div class="p-tag">02 &middot; Istantanea di mercato</div>
+  <div class="p-tag">03 &middot; Istantanea di mercato</div>
   <div class="p-h2">{{headlines.market}}</div>
   <div class="g2p">{{#each marketCards}}<div class="mc"><div class="mc-l">{{label}}</div><div class="mc-v"{{#if up}} style="color:var(--accent)"{{/if}}>{{value}}</div><div class="mc-s">{{sub}}</div>{{#if extra}}<div class="mc-s">{{extra}}</div>{{/if}}</div>{{/each}}</div>
 </div>
 {{/if}}
 
-<!-- 03 Financial Deep Dive -->
+<!-- 04 Financial Deep Dive -->
 {{#if finTable}}
 <div class="sec" id="fin">
-  <div class="p-tag">03 &middot; Analisi finanziaria approfondita</div>
+  <div class="p-tag">04 &middot; Analisi finanziaria approfondita</div>
   <div class="p-h2">{{headlines.financial}}</div>
   <div class="tbl-wrap"><table class="tbl"><thead><tr>{{#each finTable.headers}}<th>{{this}}</th>{{/each}}</tr></thead><tbody>{{#each finTable.rows}}<tr>{{#each this}}<td{{#if @first}} class="f"{{/if}}>{{this}}</td>{{/each}}</tr>{{/each}}</tbody></table></div>
   {{#if finTable.factBlocks}}<div class="fb">{{#each finTable.factBlocks}}<div class="fb-r"><span class="fl" style="color:{{color}}">{{label}}</span>{{text}}</div>{{/each}}</div>{{/if}}
 </div>
 {{/if}}
 
-<!-- 04 Quality of Earnings -->
+<!-- 05 Quality of Earnings -->
 {{#if qoe}}
 <div class="sec" id="qoe">
-  <div class="p-tag">04 &middot; Qualit&agrave; degli utili</div>
+  <div class="p-tag">05 &middot; Qualit&agrave; degli utili</div>
   <div class="p-h2">{{headlines.quality}}</div>
   {{#if qoe.warningTitle}}<div class="warnbox"><b>{{qoe.warningTitle}}</b> {{qoe.warningText}}</div>{{/if}}
   {{#if qoe.factBlocks}}<div class="fb">{{#each qoe.factBlocks}}<div class="fb-r"><span class="fl" style="color:{{color}}">{{label}}</span>{{text}}</div>{{/each}}</div>{{/if}}
 </div>
 {{/if}}
 
-<!-- 05 Business Mix -->
+
+{{#if qual.moat}}
+<!-- 06 Moat e ciclo di vita -->
+<div class="sec" id="moat">
+  <div class="p-tag">06 &middot; Moat e ciclo di vita</div>
+  <div class="p-h2">{{headlines.moat}}</div>
+  {{> shared.moat qual.moat}}
+</div>
+{{/if}}
+
+<!-- 07 Business Mix -->
 {{#if mixCards}}
 <div class="sec" id="mix">
-  <div class="p-tag">05 &middot; Mix di business</div>
+  <div class="p-tag">07 &middot; Mix di business</div>
   <div class="p-h2">{{headlines.mix}}</div>
   <div class="g2p">{{#each mixCards}}<div class="mc"><div class="mc-l">{{label}}</div><div class="mc-v" style="color:{{color}}">{{value}}</div><div class="mc-s">{{sub}}</div>{{#if extra}}<div class="mc-s">{{extra}}</div>{{/if}}</div>{{/each}}</div>
 </div>
 {{/if}}
 
-<!-- 06 News Narrative -->
+<!-- 08 News Narrative -->
 {{#if news}}
 <div class="sec" id="news">
-  <div class="p-tag">06 &middot; Narrativa guidata dalle notizie</div>
+  <div class="p-tag">08 &middot; Narrativa guidata dalle notizie</div>
   <div class="p-h2">{{headlines.news}}</div>
   <div class="cat">{{#each news}}<div class="cat-item"><span class="ctag" style="background:{{tagColor}}20;color:{{tagColor}}">{{tag}}</span><b style="color:var(--text)">{{title}}</b><div style="color:var(--sub);margin-top:4px">{{text}}</div></div>{{/each}}</div>
 </div>
 {{/if}}
 
-<!-- 07 Catalyst Calendar -->
+<!-- 09 Catalyst Calendar -->
 {{#if catalysts}}
 <div class="sec" id="cat">
-  <div class="p-tag">07 &middot; Calendario catalizzatori</div>
+  <div class="p-tag">09 &middot; Calendario catalizzatori</div>
   <div class="p-h2">{{headlines.catalysts}}</div>
   <div class="cat">{{#each catalysts}}<div class="cat-item"><span class="ctag">{{period}}</span>{{event}} &mdash; <span style="color:var(--sub)">{{impact}}</span></div>{{/each}}</div>
 </div>
 {{/if}}
 
-<!-- 08 Scenarios -->
+<!-- 10 Scenarios -->
 {{#if scenarios}}
 <div class="sec" id="scen">
-  <div class="p-tag">08 &middot; Scenari: bull, base, bear</div>
+  <div class="p-tag">10 &middot; Scenari: bull, base, bear</div>
   <div class="p-h2">{{headlines.scenarios}}</div>
   {{#if scenarios.bull}}<div class="pcard pcard-bull"><div class="pcard-l" style="color:var(--bull)">Bull case</div><div class="pcard-txt">{{scenarios.bull.assumptions}}</div>{{#if scenarios.bull.valuation}}<div class="pcard-txt" style="color:var(--sub);margin-top:6px">{{scenarios.bull.valuation}}</div>{{/if}}<div class="pcard-p" style="color:var(--bull)">{{scenarios.bull.range}}</div></div>{{/if}}
   {{#if scenarios.base}}<div class="pcard pcard-base"><div class="pcard-l" style="color:var(--warn)">Base case</div><div class="pcard-txt">{{scenarios.base.assumptions}}</div>{{#if scenarios.base.valuation}}<div class="pcard-txt" style="color:var(--sub);margin-top:6px">{{scenarios.base.valuation}}</div>{{/if}}<div class="pcard-p" style="color:var(--warn)">{{scenarios.base.range}}</div></div>{{/if}}
@@ -83,29 +103,29 @@
 </div>
 {{/if}}
 
-<!-- 09 Valuation Framework -->
+<!-- 11 Valuation Framework -->
 {{#if valTable}}
 <div class="sec" id="val">
-  <div class="p-tag">09 &middot; Framework di valutazione</div>
+  <div class="p-tag">11 &middot; Framework di valutazione</div>
   <div class="p-h2">{{headlines.valuation}}</div>
   <div class="tbl-wrap"><table class="tbl"><thead><tr>{{#each valTable.headers}}<th>{{this}}</th>{{/each}}</tr></thead><tbody>{{#each valTable.rows}}<tr>{{#each this}}<td{{#if @first}} class="f"{{/if}}>{{this}}</td>{{/each}}</tr>{{/each}}</tbody></table></div>
   {{#if valTable.factBlocks}}<div class="fb">{{#each valTable.factBlocks}}<div class="fb-r"><span class="fl" style="color:{{color}}">{{label}}</span>{{text}}</div>{{/each}}</div>{{/if}}
 </div>
 {{/if}}
 
-<!-- 10 Key Risks -->
+<!-- 12 Key Risks -->
 {{#if risks}}
 <div class="sec" id="risk">
-  <div class="p-tag">10 &middot; Rischi principali</div>
+  <div class="p-tag">12 &middot; Rischi principali</div>
   <div class="p-h2">{{headlines.risks}}</div>
   {{#each risks}}<div class="risk"><div><div class="risk-t">{{title}}</div><div class="risk-d">{{text}}</div></div><span class="rsev" style="background:{{bgColor}};color:{{textColor}}">{{severity}}</span></div>{{/each}}
 </div>
 {{/if}}
 
-<!-- 11 Final Thesis -->
+<!-- 13 Final Thesis -->
 {{#if finalThesis}}
 <div class="sec" id="thesis">
-  <div class="p-tag">11 &middot; Conclusione narrativa finale</div>
+  <div class="p-tag">13 &middot; Conclusione narrativa finale</div>
   <div class="p-h2">{{headlines.conclusion}}</div>
   <div class="thesis"><div class="thesis-lbl">{{finalThesis.label}}</div>{{finalThesis.text}}</div>
   {{#if finalThesis.works}}<div class="g2p"><div class="mc" style="border-color:rgba(0,200,150,.35)"><div class="mc-l" style="color:var(--bull)">Cosa funziona</div><ul style="color:var(--sub);font-size:13.5px;line-height:1.9;padding-left:18px">{{#each finalThesis.works}}<li>{{this}}</li>{{/each}}</ul></div><div class="mc" style="border-color:rgba(224,82,82,.35)"><div class="mc-l" style="color:var(--bear)">Cosa preoccupa</div><ul style="color:var(--sub);font-size:13.5px;line-height:1.9;padding-left:18px">{{#each finalThesis.worries}}<li>{{this}}</li>{{/each}}</ul></div></div>{{/if}}
@@ -114,17 +134,17 @@
 </div>
 {{/if}}
 
-<!-- 12 Fair Value -->
+<!-- 14 Fair Value -->
 <div class="sec" id="fv">
-  <div class="p-tag">12 &middot; Fair Value</div>
+  <div class="p-tag">14 &middot; Fair Value</div>
   <div class="p-h2">{{headlines.fairvalue}}</div>
   {{> fairvalue }}
 </div>
 
 {{#if matrix}}
-<!-- 13 Valuation Matrix -->
+<!-- 15 Valuation Matrix -->
 <div class="sec" id="matrix">
-  <div class="p-tag">13 &middot; Matrice di valutazione</div>
+  <div class="p-tag">15 &middot; Matrice di valutazione</div>
   <div class="p-h2">{{headlines.matrix}}</div>
   {{> shared.matrix }}
 </div>

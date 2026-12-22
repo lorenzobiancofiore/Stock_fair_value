@@ -214,9 +214,11 @@ Integra con la ricerca web. Produci un DOSSIER DETTAGLIATO in italiano (testo/ma
 4. NOTIZIE RILEVANTI: almeno 6 notizie recenti con data e impatto
 5. TARGET ANALISTI: consenso, target price, range, rating
 6. CATALYST: prossimi eventi (earnings, dividendo, prodotti)
-7. RISCHI: almeno 4 rischi concreti
+7. RISCHI E PUNTI CRITICI: almeno 4 rischi concreti e punti di debolezza (concentrazioni, dipendenze, regolazione, costi)
 8. SCENARI: bull/base/bear con driver e prezzi indicativi
 9. QUALITA & CONTABILITA: earnings quality, voci non ricorrenti
+10. COME FA SOLDI: chi paga, per cosa, con quale meccanismo (per unita', abbonamento, premi, commissioni...); costo dominante e struttura dei margini; segmenti/linee di ricavo con quota % del fatturato SOLO se riportata da una fonte (10-K/10-Q, presentazione risultati): se la quota non e' nota, scrivi esplicitamente "quota non dichiarata", mai stimarla a occhio
+11. MOAT E CICLO DI VITA: evidenze pro/contro per ciascuna delle 7 dimensioni (costi di switching, scala, brand, brevetti/licenze, effetto rete, posizione di costo, monopolio naturale) con metriche o fatti di supporto (quota di mercato, retention, margini vs peer, prezzi premium, licenze); stadio del ciclo di vita (startup/growth/mature/decline) con evidenza (crescita, margini, payout)
 
 Cita fonti e date. Massimo dettaglio possibile.`;
 
@@ -269,8 +271,10 @@ ${JSON.stringify({ search: compactSearch, news: compactNews, analyst: compactAna
 Restituisci SOLO JSON valido con questa struttura:
 
 badges: {positive, negative, mixed} - brevi label colorate
-simple.headlines: {exec, growth, scenarios, valuation, fairvalue} - titoli brevi e incisivi (max 90 caratteri) per le sezioni del report semplice
-pro.headlines: {exec, market, financial, quality, mix, news, catalysts, scenarios, valuation, risks, conclusion, fairvalue} - titoli brevi e incisivi (max 90 caratteri) per le sezioni del report pro
+howItMakesMoney: {bullets[3], revenueLines[].{name, sharePct, note}, sourceNote} - bullets brevi e concreti: chi paga e per cosa, meccanismo di ricavo, costo dominante/margine. revenueLines = segmenti/linee di ricavo; sharePct = quota % del fatturato SOLO se presente nel dossier/fonti, altrimenti null (mai inventare quote); note breve per linea; sourceNote = fonte delle quote (es. "Segmenti da 10-K FY2025") o "Quote non dichiarate nelle fonti consultate"
+moat: {verdict, lifeCycle.{stage, evidence}, walls[7].{id, name, score, evidence}} - walls SEMPRE tutte e 7 con id fissi: switching_costs (Costi di switching), scale (Scala), brand (Brand), patents_licences (Brevetti e licenze), network_effect (Effetto rete), low_cost (Posizione di costo), natural_monopoly (Monopolio naturale). score intero 0-100 ancorato a un'evidenza concreta citata in evidence (metrica o fatto, 1-2 frasi): 65+ solo con vantaggio dimostrato, 35-64 parziale, sotto 35 debole/assente. verdict onesto e coerente con gli score: "Moat dimostrato" solo con almeno 2 dimensioni >=65 e media >=50, "Moat parziale" con almeno 1 dimensione >=65 o media >=40, altrimenti "Moat non dimostrato". lifeCycle.stage in startup|growth|mature|decline con evidence breve
+simple.headlines: {exec, howmoney, growth, scenarios, valuation, fairvalue} - titoli brevi e incisivi (max 90 caratteri) per le sezioni del report semplice
+pro.headlines: {exec, howmoney, market, financial, quality, moat, mix, news, catalysts, scenarios, valuation, risks, conclusion, fairvalue} - titoli brevi e incisivi (max 90 caratteri) per le sezioni del report pro
 simple.execSummary: {label, text} - sintesi qualitativa "Qualità a sconto": label breve + 4-6 frasi dettagliate
 simple.growth: {period, metrics[].{label,value,sub}, plainExplanation, guidance[].{label,value,sub}} - almeno 4 metrics
 simple.scenarios: {intro, bull/base/bear.{label,headline,price,text}} - text 3-4 frasi ciascuno

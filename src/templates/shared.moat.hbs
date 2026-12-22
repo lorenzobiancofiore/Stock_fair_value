@@ -1,0 +1,18 @@
+{{!-- Moat 7 dimensioni: contesto = qual.moat; compactWalls = tutte nel Pro, 2 forti + 1 debole nel Semplice --}}
+<div class="q-moat-head">
+  <span class="badge {{verdictCls}}">{{verdict}}</span>
+  <span class="q-moat-meta">media {{avgScore}}/100 &middot; {{strongCount}} dimension{{#if strongCount}}i forti{{else}}i forti{{/if}}{{#if lifeCycle}} &middot; ciclo di vita: <b>{{lifeCycle.label}}</b>{{/if}}</span>
+</div>
+{{#if lifeCycle.evidence}}<p class="vm-note">{{lifeCycle.evidence}}</p>{{/if}}
+<div class="q-walls">
+  {{#each compactWalls}}
+  <div class="q-wall">
+    <div class="q-wall-name">{{name}}
+      {{#if evidence}}<details class="vm-det"><summary>evidenza</summary>{{evidence}}</details>{{/if}}
+    </div>
+    <div class="q-wall-track"><div class="q-wall-bar {{cls}}" style="width:{{score}}%"></div></div>
+    <div class="q-wall-score">{{score}} <span class="badge {{cls}}">{{labelIt}}</span></div>
+  </div>
+  {{/each}}
+</div>
+<p class="vm-note">Score 0&ndash;100 per dimensione: da 65 Forte, 35&ndash;64 Parziale, sotto 35 Debole. Verdetto ricalcolato dagli score: dimostrato con almeno 2 dimensioni forti e media &ge;50, parziale con almeno 1 forte o media &ge;40, altrimenti non dimostrato.</p>

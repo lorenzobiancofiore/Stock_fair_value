@@ -72,6 +72,14 @@ function createFallbackNarrative(companyName, ticker, fairValue) {
   const method = fairValue?.recommended_method || 'N/D';
 
   return {
+    // Fallback qualitativo deterministico: solo settore/industria dai dati fair value,
+    // nessuna quota di segmento e nessuno score moat inventati (moat omesso nel report).
+    howItMakesMoney: (fairValue?.industry || fairValue?.sector) ? {
+      bullets: [`Opera in ${[fairValue.industry, fairValue.sector].filter(Boolean).join(' · ')}. Dettaglio su clienti, segmenti e margini non disponibile in questa analisi.`],
+      revenueLines: [],
+      sourceNote: 'Sezione ridotta: dati qualitativi non disponibili, solo settore/industria dai dati di mercato.',
+    } : null,
+    moat: null,
     badges: {
       positive: grade === 'A' || grade === 'B' ? 'Qualità' : '',
       negative: grade === 'D' || grade === 'F' ? 'Attenzione' : '',

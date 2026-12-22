@@ -1,0 +1,15 @@
+{{!-- Come fa soldi: contesto = qual.howMoney --}}
+{{#if bullets}}<ul class="q-bullets">{{#each bullets}}<li>{{this}}</li>{{/each}}</ul>{{/if}}
+{{#if revenueLines}}
+<div class="q-rev">
+  <div class="vm-gh">Linee di ricavo</div>
+  {{#each revenueLines}}
+  <div class="q-rev-row">
+    <div class="q-rev-name">{{name}}{{#if note}}<div class="vm-det">{{note}}</div>{{/if}}</div>
+    <div class="q-rev-track">{{#if hasShare}}<div class="q-rev-bar" style="width:{{barWidth}}%"></div>{{/if}}</div>
+    <div class="q-rev-share">{{shareLabel}}</div>
+  </div>
+  {{/each}}
+</div>
+{{/if}}
+{{#if sourceNote}}<p class="vm-note">{{sourceNote}}</p>{{/if}}
