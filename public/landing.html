@@ -643,6 +643,52 @@
     });
   }
 
+
+  // Recupero automatico: su iPhone/Safari la fetch di un'analisi lunga (1-2 min)
+  // puo' cadere ("Load failed") anche se il server completa e salva i report.
+  // In quel caso si controlla /api/reports finche' compare la nuova versione.
+  async function fetchReports(fresh) {
+    const res = await fetch(fresh ? '/api/reports?fresh=1' : '/api/reports');
+    if (!res.ok) throw new Error('API reports non disponibile');
+    return res.json();
+  }
+
+  function findReport(list, ticker) {
+    return (list || []).find(item => (item.ticker || '').toUpperCase() === ticker) || null;
+  }
+
+  function showAnalysisSuccess(status, reportTicker, simplePath, proPath, noteHtml) {
+    const simpleUrl = normalizeUrl(simplePath, reportTicker, 'semplice');
+    const proUrl = normalizeUrl(proPath, reportTicker, 'pro');
+    status.className = 'analyze-status success';
+    status.innerHTML = `
+      <strong>\u2705 Analisi completata!</strong> ${reportTicker}<br>
+      <div class="btn-group" style="margin-top:12px;display:flex;gap:8px">
+        <a href="${simpleUrl}" class="btn" style="background:transparent;border:1px solid var(--accent);color:var(--accent);padding:8px 16px;border-radius:6px;font-size:13px;font-weight:700;text-decoration:none">\uD83D\uDCC4 Semplice</a>
+        <a href="${proUrl}" class="btn" style="background:transparent;border:1px solid var(--bull);color:var(--bull);padding:8px 16px;border-radius:6px;font-size:13px;font-weight:700;text-decoration:none">\uD83D\uDCCA Pro</a>
+      </div>
+      ${noteHtml || ''}
+    `;
+    setTimeout(() => { loadStocks(true); }, 1500);
+  }
+
+  async function recoverAnalysis(ticker, beforeVersion, status) {
+    status.className = 'analyze-status loading';
+    status.innerHTML = `<span class="spinner"></span> Connessione interrotta durante l'analisi di <strong>${ticker}</strong>.<br><span style="font-size:12px;color:var(--sub)">Il server potrebbe averla completata lo stesso: controllo se il report e' pronto...</span>`;
+    for (let attempt = 0; attempt < 30; attempt++) {
+      try {
+        const item = findReport(await fetchReports(true), ticker);
+        if (item && item.simplePath && item.proPath && item.versionId !== beforeVersion) {
+          showAnalysisSuccess(status, item.ticker || ticker, item.simplePath, item.proPath,
+            '<div style="margin-top:8px;font-size:12px;color:var(--sub)">Report recuperato dopo l\'interruzione della connessione.</div>');
+          return true;
+        }
+      } catch (_) { /* riprova al prossimo giro */ }
+      await new Promise(resolve => setTimeout(resolve, 10000));
+    }
+    return false;
+  }
+
   async function startAnalysis() {
     const input = document.getElementById('ticker-input');
     const btn = document.getElementById('analyze-btn');
@@ -664,13 +710,27 @@
     status.className = 'analyze-status loading';
     status.innerHTML = `<span class="spinner"></span> Analisi di <strong>${ticker}</strong> (${exchangeLabel}) in corso...<br><span style="font-size:12px;color:var(--sub)">Può richiedere 1-2 minuti. Non chiudere la pagina.</span>`;
 
+    // Versione esistente prima dell'analisi: serve al recupero automatico
+    // per riconoscere la nuova versione se la connessione cade.
+    let beforeVersion = null;
+    try {
+      const before = findReport(await fetchReports(false), ticker);
+      beforeVersion = before ? before.versionId : null;
+    } catch (_) { /* senza snapshot il recupero accetta la prima versione trovata */ }
+
     try {
       // Endpoint REALE che esegue il workflow (NON /api/analyze che è uno stub)
-      const res = await fetch('/api/analyze/sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ticker, exchange }),
-      });
+      let res;
+      try {
+        res = await fetch('/api/analyze/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ticker, exchange }),
+        });
+      } catch (networkErr) {
+        networkErr.isNetworkError = true;
+        throw networkErr;
+      }
 
       const ct = res.headers.get('content-type') || '';
       if (!ct.includes('application/json')) {
@@ -685,33 +745,28 @@
 
       if (data.success) {
         const reportTicker = data.ticker || ticker;
-        const simpleUrl = normalizeUrl(data.simplePath, reportTicker, 'semplice');
-        const proUrl = normalizeUrl(data.proPath, reportTicker, 'pro');
 
         let warningsHtml = '';
-        if (data.warnings && data.warnings.length > 0) {
-          warningsHtml = `<div style="margin-top:8px;font-size:12px;color:var(--sub)">Nota: ${data.warnings.length} warning nei log.</div>`;
+        if (data.elapsed) {
+          warningsHtml += `<div style="margin-top:8px;font-size:12px;color:var(--sub)">Tempo: ${data.elapsed}</div>`;
         }
-
-        status.className = 'analyze-status success';
-        status.innerHTML = `
-          <strong>\u2705 Analisi completata!</strong> ${reportTicker}${data.elapsed ? ' \u00B7 Tempo: ' + data.elapsed : ''}<br>
-          <div class="btn-group" style="margin-top:12px;display:flex;gap:8px">
-            <a href="${simpleUrl}" class="btn" style="background:transparent;border:1px solid var(--accent);color:var(--accent);padding:8px 16px;border-radius:6px;font-size:13px;font-weight:700;text-decoration:none">\uD83D\uDCC4 Semplice</a>
-            <a href="${proUrl}" class="btn" style="background:transparent;border:1px solid var(--bull);color:var(--bull);padding:8px 16px;border-radius:6px;font-size:13px;font-weight:700;text-decoration:none">\uD83D\uDCCA Pro</a>
-          </div>
-          ${warningsHtml}
-        `;
-
-        // Ricarica la griglia per mostrare la nuova versione
-        setTimeout(() => { loadStocks(true); }, 1500);
+        if (data.warnings && data.warnings.length > 0) {
+          warningsHtml += `<div style="margin-top:8px;font-size:12px;color:var(--sub)">Nota: ${data.warnings.length} warning nei log.</div>`;
+        }
+        showAnalysisSuccess(status, reportTicker, data.simplePath, data.proPath, warningsHtml);
       } else {
         status.className = 'analyze-status error';
         status.innerHTML = `<strong>\u274C Analisi fallita:</strong> ${data.error || 'errore sconosciuto'}.<br><span style="font-size:13px;color:var(--sub)">Verifica che il ticker e la borsa siano corretti.</span>`;
       }
     } catch (err) {
-      status.className = 'analyze-status error';
-      status.innerHTML = `<strong>\u274C Errore:</strong> ${err.message}`;
+      // Connessione caduta (es. "Load failed" su Safari): il server potrebbe
+      // aver completato lo stesso, prova a recuperare il report salvato.
+      const recovered = err.isNetworkError && await recoverAnalysis(ticker, beforeVersion, status);
+      if (!recovered) {
+        status.className = 'analyze-status error';
+        status.innerHTML = `<strong>\u274C Errore:</strong> ${err.message}` +
+          (err.isNetworkError ? '<br><span style="font-size:13px;color:var(--sub)">Nessun report trovato per ' + ticker + ': ricarica la pagina per controllare la griglia prima di riprovare.</span>' : '');
+      }
     } finally {
       btn.disabled = false;
     }
