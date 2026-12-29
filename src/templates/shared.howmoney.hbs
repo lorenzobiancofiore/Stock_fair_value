@@ -6,8 +6,8 @@
   {{#each revenueLines}}
   <div class="q-rev-row">
     <div class="q-rev-name">{{name}}{{#if note}}<div class="vm-det">{{note}}</div>{{/if}}</div>
-    <div class="q-rev-track">{{#if hasShare}}<div class="q-rev-bar" style="width:{{barWidth}}%"></div>{{/if}}</div>
-    <div class="q-rev-share">{{shareLabel}}</div>
+    {{#if hasShare}}<div class="q-rev-track"><div class="q-rev-bar" style="width:{{barWidth}}%"></div></div>
+    <div class="q-rev-share">{{shareLabel}}</div>{{/if}}
   </div>
   {{/each}}
 </div>

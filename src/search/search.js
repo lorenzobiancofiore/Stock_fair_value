@@ -131,7 +131,7 @@ export async function searchFinancialDocs(ticker, companyName) {
     `"${companyName}" investor presentation Q3 Q4 2024`,
     `"${companyName}" earnings call transcript 2024`,
     `"${companyName}" guidance outlook 2024 2025`,
-    `"${sym}"${ex} revenue earnings "quarterly" 2024`,
+    `"${companyName}" revenue by segment breakdown share of total revenue latest annual report`,
   ];
 
   const results = await mapLimit(queries, SEARCH_CONCURRENCY, async (query) => {

@@ -55,7 +55,7 @@ function prepareHowMoney(raw, fv) {
         sharePct,
         shareLabel: sharePct != null
           ? sharePct.toLocaleString('it-IT', { maximumFractionDigits: 1 }) + '%'
-          : 'quota non dichiarata',
+          : '',
         barWidth: sharePct != null ? Math.round(sharePct * 10) / 10 : 0,
         hasShare: sharePct != null,
         note: str(l.note),
@@ -64,7 +64,12 @@ function prepareHowMoney(raw, fv) {
     .sort((a, b) => (b.sharePct ?? -1) - (a.sharePct ?? -1))
     .slice(0, 8);
   if (bullets.length || revenueLines.length) {
-    return { bullets, revenueLines, sourceNote: str(raw?.sourceNote), reduced: false };
+    // Niente "quota non dichiarata" ripetuta: se nessuna quota è nota,
+    // le linee restano descrittive e la nota fonte sparisce.
+    const anyShare = revenueLines.some(l => l.hasShare);
+    let sourceNote = str(raw?.sourceNote);
+    if (!anyShare && /non dichiarat/i.test(sourceNote)) sourceNote = '';
+    return { bullets, revenueLines, sourceNote, reduced: false };
   }
   // Fallback deterministico dai soli dati fair value: nessuna quota inventata.
   const sector = str(fv?.sector), industry = str(fv?.industry);
