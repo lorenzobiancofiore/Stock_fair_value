@@ -120,8 +120,14 @@ function computeScalePositions(scale) {
  */
 function toBadgeText(v) {
   if (v == null) return '';
-  if (typeof v === 'string') return v;
-  if (Array.isArray(v)) return v.map(toBadgeText).filter(Boolean).join(' &middot; ');
+  // Il template escapa l'HTML: le entità (&middot; ecc.) vanno decodificate
+  // qui, altrimenti si leggono letterali nel report.
+  if (typeof v === 'string') return v
+    .replace(/&middot;/g, '·').replace(/&amp;/g, '&')
+    .replace(/&egrave;/g, 'è').replace(/&agrave;/g, 'à')
+    .replace(/&ograve;/g, 'ò').replace(/&ugrave;/g, 'ù')
+    .replace(/&igrave;/g, 'ì').replace(/&nbsp;/g, ' ');
+  if (Array.isArray(v)) return v.map(toBadgeText).filter(Boolean).join(' · ');
   if (typeof v === 'object') return toBadgeText(v.label ?? v.text ?? v.value ?? v.title ?? v.name);
   return String(v);
 }
